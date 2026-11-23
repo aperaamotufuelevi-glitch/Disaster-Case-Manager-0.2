@@ -33821,5 +33821,36 @@ if(document.readyState === "loading") document.addEventListener("DOMContentLoade
 /* Dashboard page: moved to the left so it starts right under the ☰ button (same size as before). Added Nov 19, 2026. */
 .app-main-scroll:has(> #viewDashboard:not([style*='none'])){margin-left:0;}
 </style>
+<script id="mmsMissingHelpers">
+/* Added Nov 22, 2026 (full system check). Two helpers the app already asks for but never had, so these two
+   features did nothing. Only defined if missing; no existing code is changed.
+   1) loadCaseDefaults(): the case manager name for welcome messages when the open case has none —
+      Settings → organization profile "cmName", or the last name typed in Case Manager Name.
+   2) cwBeep(): a short, quiet two-note sound when new text-message replies arrive. */
+(function(){
+  try{ document.addEventListener("change", function(ev){ var t = ev.target; if(t && t.id === "caseManagerName" && t.value && t.value.trim()){ try{ localStorage.setItem("cw_last_cm_name", t.value.trim()); }catch(x){} } }, true); }catch(e){}
+  if(typeof window.loadCaseDefaults !== "function"){
+    window.loadCaseDefaults = function(){
+      var org = {}; try{ org = (typeof currentOrgProfile === "function" ? currentOrgProfile() : JSON.parse(localStorage.getItem("dcm_org_profile") || "{}")) || {}; }catch(e){}
+      var last = ""; try{ last = localStorage.getItem("cw_last_cm_name") || ""; }catch(e){}
+      return { caseManagerName: String(org.cmName || last || "").trim() };
+    };
+  }
+  if(typeof window.cwBeep !== "function"){
+    var ctx = null;
+    window.cwBeep = function(){
+      try{
+        var C = window.AudioContext || window.webkitAudioContext; if(!C) return;
+        if(!ctx) ctx = new C(); if(ctx.state === "suspended" && ctx.resume) ctx.resume();
+        [[660, 0], [880, 0.18]].forEach(function(n){
+          var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + n[1];
+          o.frequency.value = n[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.17);
+        });
+      }catch(e){}
+    };
+  }
+})();
+</script>
 </body>
 </html>
