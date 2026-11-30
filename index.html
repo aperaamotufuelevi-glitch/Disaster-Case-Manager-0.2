@@ -34457,15 +34457,19 @@ var ERD_COLOR_CSS = '<style>' +
   '.erd-col.erd-pro .pro-sign{border-top:2pt solid ' + ERD_C.navy + ' !important;}' +
   '.erd-col.erd-pro .pro-foot{color:' + ERD_C.navy + ' !important;}' +
   '</style>';
-/** Colors status words in the text of a printed document (never inside tags). */
+/** Colors status labels in a printed document: only a status standing on its own -- at the start of a text,
+ *  after a dash, after a "Label:", or in parentheses -- never ordinary words inside a sentence or a requirement. */
 function colorize(html){
   var rules = [
-    [/\b(0 of \d+ (?:document\(s\) )?verified|0 \/ \d+|not met|not received|missing|could not be accepted|expired or out of date|expired|invalid|denied|ineligible|not eligible|rejected|information or documentation is missing)\b/gi, "st-bad"],
-    [/\b(pending verification|awaiting verification|verification is pending|not yet determined|not yet decided|review in progress|under review|pending|not yet verified|not yet authorized|not yet presented|incomplete)\b/gi, "st-wait"],
-    [/\b(received and verified|verified by documentation|verified|meets requirement|met|approved|eligible|authorized)\b/gi, "st-ok"]];
+    ["st-bad", "0 of \\d+ (?:document\\(s\\) )?verified|0 \\/ \\d+|not met|does not meet requirement|not received|missing evidence|missing|could not be accepted|expired or out of date|expired|invalid|denied|ineligible|not eligible|rejected|information or documentation is missing"],
+    ["st-wait", "pending verification|awaiting verification|verification is pending|not yet determined|not yet decided|not yet evaluated|not evaluated|review in progress|received; review in progress|under review|pending|not yet verified|not yet authorized|not yet presented|incomplete|unable to determine"],
+    ["st-ok", "received and verified|verified by documentation|established fact \\(verified\\)|verified|meets requirement|met|approved|eligible|authorized"]];
   return String(html).replace(/>([^<]+)</g, function(all, txt){
-    var marks = []; // protect earlier matches from later rules
-    rules.forEach(function(r){ txt = txt.replace(r[0], function(m){ marks.push('<span class="' + r[1] + '">' + m + '</span>'); return "\u0001" + (marks.length - 1) + "\u0002"; }); });
+    var marks = [];
+    rules.forEach(function(r){
+      var rx = new RegExp("(^\\s*|\u2014\\s*|--\\s*|:\\s*|\\()(" + r[1] + ")(?=\\s*$|[.,;)]|\\s+\u2014|\\s+--|\\s+\\()", "gi");
+      txt = txt.replace(rx, function(m, pre, word){ marks.push('<span class="' + r[0] + '">' + word + '</span>'); return pre + "\u0001" + (marks.length - 1) + "\u0002"; });
+    });
     txt = txt.replace(/\u0001(\d+)\u0002/g, function(x, i){ return marks[+i]; });
     return ">" + txt + "<";
   });
@@ -34672,6 +34676,14 @@ function recipient(key, info){
   return {lines:lines.filter(H), salute:t && last ? t + " " + last : (n || "Client")};
 }
 function tblP(head, rows){ return '<table class="fema-table" style="width:100%;border-collapse:collapse;font-size:10.5pt;"><thead><tr>' + head.map(function(h){ return '<th style="border:1px solid #888;padding:3px 5px;text-align:left;background:#EEE;">' + E(h) + '</th>'; }).join("") + '</tr></thead><tbody>' + (rows.length ? rows.map(function(r){ return '<tr>' + r.map(function(c){ return '<td style="border:1px solid #888;padding:3px 5px;vertical-align:top;">' + E(c) + '</td>'; }).join("") + '</tr>'; }).join("") : '<tr><td colspan="' + head.length + '" style="border:1px solid #888;padding:3px 5px;">None.</td></tr>') + '</tbody></table>'; }
+/** Numbered entries without border boxes: a bold heading line per item, labeled details beneath. */
+function entries(items){
+  if(!items.length) return '<div><i>None.</i></div>';
+  return items.map(function(it, i){
+    return '<div style="margin:0 0 12px;break-inside:avoid;page-break-inside:avoid;"><div style="font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:10.5pt;color:#12355B;margin:0 0 3px;">' + (i + 1) + '. ' + E(it.title || "") + '</div>' +
+      it.rows.filter(function(r){ return H(r[1]); }).map(function(r){ return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;margin:0 0 2px 16px;line-height:1.45;"><span style="font-weight:700;color:#333;">' + E(r[0]) + ':</span> ' + E(r[1]) + '</div>'; }).join("") + '</div>';
+  }).join("");
+}
 function para(t){ return H(t) ? '<div style="white-space:pre-wrap;">' + E(t) + '</div>' : '<div><i>Not recorded.</i></div>'; }
 function sec(n, t, b){ return apxFemaSec(n, t, b); }
 function letterSections(s, info, anon){
@@ -34685,8 +34697,8 @@ function letterSections(s, info, anon){
   out.push(sec(4, "Documentation Received and Verified", tblP(["Document", "Household member", "Received", "Status", "Verification source", "Verified on"], s.docs.filter(function(x){ return !x.gone && (x.received === "Yes" || x.status === "Verified" || x.status === "Received" || x.status === "Partially verified" || x.status === "Pending review"); }).map(function(x){ return [x.name, mname(x.member), x.received === "Yes" ? (mdy(x.dateRec) || "Yes") : (x.received || ""), x.status, x.source, mdy(x.verDate)]; }))));
   out.push(sec(5, "Documentation Deficiencies", tblP(["Document", "Household member", "Status", "Deficiency", "Corrective action"], s.docs.filter(function(x){ return !x.gone && ERD_DOC_OK.indexOf(x.status) < 0; }).map(function(x){ return [x.name, mname(x.member), x.status || "No status", x.defic, x.action]; }))));
   out.push(sec(6, "Investigative Review", tblP(["Area", "Conflicting information", "Sources", "Verification required", "Resolved", "Finding"], s.disc.filter(function(x){ return !x.draft; }).map(function(x){ return [x.area, x.conflict, [x.src1, x.src2].filter(H).join(" / "), x.verify, x.resolved, x.finding]; }))));
-  out.push(sec(7, "Findings of Fact", tblP(["Fact", "Evidence", "Source", "Classification", "Requirement", "Conclusion"], s.facts.filter(function(f){ return !f.draft; }).map(function(f){ return [f.fact, f.evidence, f.source, f.cls, f.req, f.concl]; }))));
-  out.push(sec(8, "Program Criteria Analysis", tblP(["Criterion", "Policy reference", "Evidence verified", "Finding", "Compliance status"], crit.map(function(r){ var e = s.crit[r.id] || {}; return [r.name, [r.source, r.section, r.version ? "v. " + r.version : "", r.eff ? "eff. " + mdy(r.eff) : ""].filter(H).join(", "), e.verified, e.finding, e.status || "Not evaluated"]; }))));
+  out.push(sec(7, "Findings of Fact", entries(s.facts.filter(function(f){ return !f.draft; }).map(function(f){ return {title:f.fact, rows:[["Classification", f.cls || "Not classified"], ["Evidence", f.evidence], ["Source", f.source], ["Applicable requirement", f.req], ["Conclusion", f.concl]]}; }))));
+  out.push(sec(8, "Program Criteria Analysis", entries(crit.map(function(r){ var e = s.crit[r.id] || {}; return {title:r.name, rows:[["Compliance status", e.status || "Not evaluated"], ["Policy reference", [r.source, r.section, r.version ? "v. " + r.version : "", r.eff ? "eff. " + mdy(r.eff) : ""].filter(H).join(", ")], ["Required standard", r.standard], ["Evidence submitted", e.submitted], ["Evidence verified", e.verified], ["Analysis", e.analysis], ["Finding", e.finding], ["Outstanding action", e.action]]}; }))));
   out.push(sec(9, "Community Committee Review", tblP(["Role", "Responsibility", "Recommendation", "Reasoning"], (s.committee.members || []).map(function(m){ return [m.role + (anon || !H(m.name) ? "" : " -- " + m.name), m.resp, m.rec, m.reason]; })) + (H(s.committee.disagree) ? '<div style="margin-top:4px;"><b>Disagreement:</b> ' + E(s.committee.disagree) + '</div>' : '') + (H(s.committee.questions) ? '<div><b>Unresolved questions:</b> ' + E(s.committee.questions) + '</div>' : '')));
   out.push(sec(10, "Conclusion", para(d.conclusion)));
   out.push(sec(11, "Official Determination", tblP(["Item", "Detail"], [["Classification", d.authorized ? d.authorized.cls : (d.proposed ? d.proposed.cls + " (PROPOSED -- not an official determination)" : "No determination recorded")], ["Decision-maker", d.authorized ? d.authorized.decider.name + ", " + d.authorized.decider.role : "Not yet authorized"], ["Decision date", d.authorized ? mdy(d.authorized.at.slice(0, 10)) : ""], ["Authorization status", d.authorized ? (d.amended ? "Re-authorization required" : "Authorized -- reference " + d.authorized.ref) : "Not authorized"]])));
