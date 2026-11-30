@@ -34394,7 +34394,7 @@ function tQa(s, info){
     '<div class="row" style="margin-top:10px;">' + fld("Quality assurance reviewer", inp("qa.reviewer", s.qa.reviewer)) + fld("Review date", inp("qa.date", s.qa.date, "date")) + fld("QA notes", ta("qa.notes", s.qa.notes, 45)) + '</div>';
 }
 function tLetter(s){
-  var lt = '<h3 style="margin:4px 0 6px;">Letter to the Client</h3><div class="field-note">Printed with your client-letter layout (letterhead, Case Information box, &ldquo;Dear &hellip;,&rdquo;, signature with the Your Case Manager card, office footer). The letter below is filled automatically from this review and keeps updating until you edit it. Headings start with ##, list items with -, bold with **.</div>' +
+  var lt = '<h3 style="margin:4px 0 6px;">Letter to the Client</h3><div class="field-note">Printed with your client-letter layout (letterhead, Case Information box, &ldquo;Dear &hellip;,&rdquo;, signature with the Your Case Manager card, office footer). The letter below is filled automatically from this review and keeps updating until you edit it. Sections start with ## (e.g. ## 2. Title), subsections with ### (e.g. ### 2.1 Title), list items with -, bold with **.</div>' +
     '<div class="fpgx-noformat">' + fld("Letter body", ta("det.letterText", s.det.letterText, 420), true) + '</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px;">' + btn("printletter", "&#128438; Print Letter to Client", "primary") + btn("ailetter", U.busy === "letter" ? "AI is writing&hellip;" : "&#10024; AI: Rewrite Letter (formal letter rules)", "ai-feature", null, U.busy ? " disabled" : "") + btn("letterreset", "Reset to Automatic Letter", "ghost") + '</div>' +
     '<h3 style="margin:4px 0 6px;">Other Printouts</h3>';
@@ -34493,70 +34493,121 @@ function caseManagerFor(key, info){
   var c = dvDcmCase(p.caseId) || {};
   return {name:c.caseManagerName || info.staff || cfg().staff || "", title:"", phone:org.cmPhone || "", email:org.cmEmail || "", org:org.name || c.caseManagerOrg || ""};
 }
-/** The full formal letter body (markdown) built from this review. */
+/** The full formal letter body, in numbered sections and subsections ("## 2. Title", "### 2.1 Title").
+ *  Built from this review; covers the fifteen required sections in their required order. */
 function letterBody(s, info){
   var p = dvParseKey(s.key), dcm = p.kind === "dcm", pc = pcfg(cfg(), s.pid), d = s.det, ls = letterStatus(s), official = d.authorized && !d.amended, cw = caseManagerFor(s.key, info);
-  var what = dcm ? "request for disaster recovery assistance" : "application for the " + info.program;
+  var what = dcm ? "request for disaster recovery assistance" : "application for the " + info.program, rq = dcm ? "request" : "application";
   var ppl = people(info), docs = s.docs.filter(function(x){ return !x.gone && x.status !== "Not applicable"; });
   var have = docs.filter(function(x){ return ["Received","Pending review","Verified","Partially verified"].indexOf(x.status) >= 0; }), need = docs.filter(function(x){ return have.indexOf(x) < 0; });
+  var ver = have.filter(function(x){ return x.status === "Verified"; });
   var holder = function(k){ var q = ppl.filter(function(x){ return x.k === k; })[0]; return q && !q.primary ? " for " + nameTitleCase(q.name) + " (" + q.rel + ")" : ""; };
   var line = function(t){ return String(t || "").replace(/\s*\n\s*/g, " ").trim(); };
-  var L = [];
-  L.push("I have completed my review of your " + what + ", " + (dcm ? "Case Number" : info.idLabel) + " " + info.id + (H(info.intake) ? ", received on " + mdy(info.intake) : "") + ". This letter explains the determination on your " + (dcm ? "request" : "application") + ", the information and documents I reviewed, what remains outstanding, and your right to request reconsideration.");
+  var NP = "Information not provided.";
+  var L = [], n = 0, sub = 0;
+  var S = function(t){ n++; sub = 0; L.push("## " + n + ". " + t); };
+  var SS = function(t, body){ sub++; L.push("### " + n + "." + sub + " " + t); L.push(H(body) ? body : NP); };
+  var UL = function(a){ return a.filter(H).map(function(x){ return "- " + x; }).join("\n"); };
+  L.push("I have completed my review of your " + what + ", " + (dcm ? "Case Number" : info.idLabel) + " " + info.id + (H(info.intake) ? ", received on " + mdy(info.intake) : "") + ". This letter sets out the determination on your " + rq + ", the information and documents I reviewed, the findings, what remains outstanding, and your right to request reconsideration.");
   L.push("**DETERMINATION STATUS: " + ls.text + (official || !H(ls.cls) ? "" : " (PROPOSED -- NOT YET AUTHORIZED)") + "**");
-  // request and needs
-  L.push("## Your Request and Reported Needs");
-  var rq = [["Assistance requested", s.request.assist], ["Needs reported", s.request.needs], ["Reason for seeking assistance", s.request.reason], [dcm ? "Disaster-related circumstances" : "Circumstances reported", s.request.disaster],
-    ["Household circumstances", s.request.household], ["Services or benefits sought", s.request.services], ["Your explanation of the situation", s.request.explanation], ["Supporting statements and evidence", s.request.statements], ["Relevant dates", s.request.dates]].filter(function(x){ return H(x[1]); });
-  L.push(rq.length ? "You reported the following in your " + (dcm ? "request" : "application") + ":\n\n" + rq.map(function(x){ return "- **" + x[0] + ":** " + line(x[1]); }).join("\n") : "Information not provided.");
-  // household
-  L.push("## Your Household");
-  L.push("Your household consists of " + words(ppl.length) + " (" + ppl.length + ") " + (ppl.length === 1 ? "person" : "persons") + ":\n\n" + ppl.map(function(q){ var m = s.members[q.k] || {}, open = need.filter(function(x){ return x.member === q.k; }).length;
-    return "- " + nameTitleCase(q.name) + ", " + (q.primary ? "Applicant" : q.rel) + (H(q.dob) ? ", age " + words(calcAge(q.dob)) + " (" + calcAge(q.dob) + ")" : "") + (open ? " -- documentation is still required" : " -- no documentation is outstanding") + (H(m.finding) ? ". " + line(m.finding) : ""); }).join("\n"));
-  // documents received
-  L.push("## Documents Received");
-  L.push(have.length ? "I have received the following documents:\n\n" + have.map(function(x){ return "- " + x.name + holder(x.member) + " -- " + ERD_LDOC[x.status] + (H(x.dateRec) ? " (received " + mdy(x.dateRec) + ")" : "") + (x.status === "Verified" && H(x.verDate) ? ", verified " + mdy(x.verDate) : "") + "."; }).join("\n") : "No required documents have been received.");
-  // documents still required
-  L.push("## Documents Still Required");
-  L.push(need.length ? "The following documents are required to complete the review of your " + (dcm ? "request" : "application") + ":\n\n" + need.map(function(x){ return "- " + x.name + holder(x.member) + " -- " + (ERD_LDOC[x.status] || "not received") + "." + (H(x.defic) ? " " + line(x.defic) : ""); }).join("\n") + (H(d.cureDeadline) ? "\n\nPlease submit these documents no later than " + mdy(d.cureDeadline) + "." : "") : "All required documents have been received.");
-  // review
+  // 1
+  S("Case Identification");
+  SS("Case Information", UL([(dcm ? "Case Number" : info.idLabel) + ": " + info.id, "Program: " + info.program, H(info.intake) ? "Application date: " + mdy(info.intake) : "", "Determination date: " + (official ? mdy(d.authorized.at.slice(0, 10)) : "Not yet determined")]));
+  SS("Applicant", UL([nameTitleCase(info.name || ""), H(info.dob) ? "Date of birth: " + mdy(info.dob) : ""]));
+  // 2
+  S("Your Request and Reported Needs");
+  SS("Assistance Requested", line(s.request.assist));
+  SS("Needs Reported", s.request.needs);
+  SS("Reason for Seeking Assistance", s.request.reason);
+  SS(dcm ? "Disaster-Related Circumstances" : "Circumstances Reported", s.request.disaster);
+  SS("Household Circumstances", s.request.household);
+  SS("Services or Benefits Sought", s.request.services);
+  SS("Your Explanation of the Situation", s.request.explanation);
+  SS("Supporting Statements and Evidence", s.request.statements);
+  SS("Relevant Dates and Events", s.request.dates);
+  // 3
+  S("Household Composition");
+  SS("Household Members", "Your household consists of " + words(ppl.length) + " (" + ppl.length + ") " + (ppl.length === 1 ? "person" : "persons") + ":\n\n" + UL(ppl.map(function(q){ var m = s.members[q.k] || {}; return nameTitleCase(q.name) + ", " + (q.primary ? "Applicant" : q.rel) + (H(q.dob) ? ", age " + words(calcAge(q.dob)) + " (" + calcAge(q.dob) + ")" : "") + (H(m.status) ? " -- " + m.status : ""); })));
+  SS("Documentation Status by Household Member", UL(ppl.map(function(q){ var mine = docs.filter(function(x){ return x.member === q.k; }), open = need.filter(function(x){ return x.member === q.k; }); return nameTitleCase(q.name) + ": " + (mine.length ? (open.length ? open.length + " of " + mine.length + " document(s) still required" : "all documents received") : "no documents required on file"); })));
+  SS("Individual Findings", UL(ppl.map(function(q){ var m = s.members[q.k] || {}; return H(m.finding) ? nameTitleCase(q.name) + ": " + line(m.finding) : ""; })));
+  // 4
+  S("Documentation Received and Verified");
+  SS("Documents Received", have.length ? UL(have.map(function(x){ return x.name + holder(x.member) + " -- " + ERD_LDOC[x.status] + (H(x.dateRec) ? " (received " + mdy(x.dateRec) + ")" : "") + "."; })) : "No required documents have been received.");
+  SS("Documents Verified", ver.length ? UL(ver.map(function(x){ return x.name + holder(x.member) + " -- verified" + (H(x.verDate) ? " on " + mdy(x.verDate) : "") + (H(x.source) ? " (" + line(x.source) + ")" : "") + "."; })) : "No documents have been verified yet.");
+  // 5
+  S("Documentation Deficiencies");
+  SS("Documents Still Required", need.length ? UL(need.map(function(x){ return x.name + holder(x.member) + " -- " + (ERD_LDOC[x.status] || "not received") + "." + (H(x.defic) ? " " + line(x.defic) : ""); })) : "All required documents have been received.");
+  SS("Submission Deadline", need.length ? (H(d.cureDeadline) ? "The documents listed above must be received no later than " + mdy(d.cureDeadline) + "." : "No deadline has been set. Please submit the documents as soon as possible.") : "Not applicable.");
+  // 6
   var open = s.disc.filter(function(x){ return !x.draft && x.resolved !== "Yes"; }), done = s.disc.filter(function(x){ return !x.draft && x.resolved === "Yes"; });
-  L.push("## Review of Your File");
-  L.push("I reviewed your " + (dcm ? "request" : "application") + ", the documents you provided, and the information in your file against the requirements of the " + info.program + "." +
-    (open.length ? " The following information requires clarification before a final determination can be made:\n\n" + open.map(function(x){ return "- " + line(x.conflict) + (H(x.verify) ? " Required: " + line(x.verify) : ""); }).join("\n") : " No conflicting information was identified in your file.") +
-    (done.length ? "\n\nThe following matters were reviewed and resolved:\n\n" + done.map(function(x){ return "- " + line(x.conflict) + (H(x.finding) ? " -- " + line(x.finding) : ""); }).join("\n") : ""));
-  // findings
+  S("Investigative Review");
+  SS("Information Reviewed", "I reviewed your " + rq + ", the documents you provided, and the information in your file against the requirements of the " + info.program + ".");
+  SS("Matters Requiring Clarification", open.length ? UL(open.map(function(x){ return line(x.conflict) + (H(x.verify) ? " Required: " + line(x.verify) : ""); })) : "No conflicting information was identified in your file.");
+  SS("Matters Reviewed and Resolved", done.length ? UL(done.map(function(x){ return line(x.conflict) + (H(x.finding) ? " -- " + line(x.finding) : ""); })) : "None.");
+  // 7
   var facts = s.facts.filter(function(f){ return !f.draft && H(f.fact); });
-  L.push("## Findings");
-  L.push(facts.length ? "Based on the information and documents on file, I made the following findings:\n\n" + facts.map(function(f){ return "- " + line(f.fact) + " -- " + (ERD_LFACT[f.cls] || "not yet verified") + "." + (H(f.concl) ? " " + line(f.concl) : ""); }).join("\n") : "Information not provided.");
-  // requirements
+  var fl = function(list){ return list.length ? UL(list.map(function(f){ return line(f.fact) + "." + (H(f.concl) ? " " + line(f.concl) : ""); })) : "None."; };
+  S("Findings of Fact");
+  SS("Facts Verified by Documentation", fl(facts.filter(function(f){ return f.cls === "Established fact (verified)"; })));
+  SS("Information Reported by You", fl(facts.filter(function(f){ return f.cls === "Client-reported"; })));
+  SS("Information Reported by Third Parties", fl(facts.filter(function(f){ return f.cls === "Third-party-reported"; })));
+  SS("Unverified, Conflicting, or Missing Information", fl(facts.filter(function(f){ return ["Unverified information","Conflicting evidence","Missing evidence"].indexOf(f.cls) >= 0 || !H(f.cls); })));
+  // 8
   var crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; });
-  L.push("## Program Requirements Reviewed");
-  L.push(crit.length ? "Each requirement of the " + info.program + " was reviewed:\n\n" + crit.map(function(r){ var e = s.crit[r.id] || {}, n = String(r.name || "").replace(/\.$/, "").replace(/applicant\/client/gi, "applicant"); if(n === n.toUpperCase()) n = n.charAt(0) + n.slice(1).toLowerCase();
-    return "- **" + n + ":** " + (ERD_LCRIT[e.status] || "Not yet determined") + "." + (H(e.finding) ? " " + line(e.finding) : ""); }).join("\n") : "Program eligibility rule not available in the case file.");
-  // committee
+  var cn = function(r){ var t = String(r.name || "").replace(/\.$/, "").replace(/applicant\/client/gi, "applicant"); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
+  var cl = function(sts){ var it = crit.filter(function(r){ return sts.indexOf((s.crit[r.id] || {}).status || "") >= 0; }); return it.length ? UL(it.map(function(r){ var e = s.crit[r.id] || {}; return cn(r) + "." + (H(e.finding) ? " " + line(e.finding) : "") + (e.status === "Pending verification" ? " (verification pending)" : ""); })) : "None."; };
+  S("Program Requirements");
+  if(!crit.length){ SS("Requirements Reviewed", "Program eligibility rule not available in the case file."); }
+  else { SS("Requirements Met", cl(["Meets requirement"])); SS("Requirements Not Met", cl(["Does not meet requirement"])); SS("Requirements Not Yet Determined", cl(["Unable to determine","Pending verification",""])); SS("Requirements That Do Not Apply", cl(["Not applicable"])); }
+  // 9
   var cm = (s.committee.members || []).filter(function(m){ return H(m.rec); });
-  L.push("## Committee Review");
-  L.push(cm.length ? "Your case was reviewed by the " + info.program + " review committee. The committee's recommendations were as follows:\n\n" + cm.map(function(m){ return "- " + (m.role || "Committee member") + ": " + m.rec + (H(m.reason) ? " -- " + line(m.reason) : ""); }).join("\n") + (H(s.committee.disagree) ? "\n\nCommittee members did not all agree. Their differing views were considered before the determination was made." : "") : "Your case has not yet been reviewed by the committee.");
-  // conclusion, determination, reasons
-  L.push("## Conclusion");
-  L.push(H(d.conclusion) ? d.conclusion : (ls.cls === "PENDING" || !H(ls.cls) ? "A final determination cannot be made at this time because required documentation or information is outstanding." : "Information not provided."));
-  L.push("## Determination");
-  L.push(official ? "The determination on your " + (dcm ? "request" : "application") + " is: **" + ls.text + "**. This determination was made on " + mdy(d.authorized.at.slice(0, 10)) + " by " + d.authorized.decider.name + ", " + d.authorized.decider.role + "." + (ls.cls === "CONDITIONALLY APPROVABLE" && H(d.conditions) ? "\n\nConditions: " + line(d.conditions) : "") + (ls.cls === "REFERRED" && H(d.referTo) ? "\n\nYour case has been referred to: " + d.referTo + "." : "")
-    : "The determination status shown in this letter is proposed and has not yet been authorized by the program's authorized decision-maker.");
-  L.push("## Reasons for This Determination");
-  L.push(H(d.reasons) ? d.reasons : "Information not provided.");
-  // required actions
-  var steps = need.map(function(x){ return "Submit: " + x.name + holder(x.member) + "."; }).concat(open.map(function(x){ return "Provide clarification: " + line(x.conflict); }));
+  S("Committee Review");
+  SS("Committee Recommendations", cm.length ? "Your case was reviewed by the " + info.program + " review committee:\n\n" + UL(cm.map(function(m){ return (m.role || "Committee member") + ": " + m.rec + (H(m.reason) ? " -- " + line(m.reason) : ""); })) : "Your case has not yet been reviewed by the committee.");
+  SS("Differing Views and Unresolved Questions", H(s.committee.disagree) || H(s.committee.questions) ? UL([H(s.committee.disagree) ? "Committee members did not all agree. Their differing views were considered before the determination was made." : "", H(s.committee.questions) ? "Questions still to be resolved: " + line(s.committee.questions) : ""]) : "None.");
+  // 10
+  S("Conclusion");
+  L.push(H(d.conclusion) ? d.conclusion : (ls.cls === "PENDING" || !H(ls.cls) ? "A final determination cannot be made at this time because required documentation or information is outstanding." : NP));
+  // 11
+  S("Official Determination");
+  SS("Determination Status", ls.text + (official || !H(ls.cls) ? "" : " (proposed)") + "." + (ls.cls === "CONDITIONALLY APPROVABLE" && H(d.conditions) ? "\n\nConditions: " + line(d.conditions) : "") + (ls.cls === "REFERRED" && H(d.referTo) ? "\n\nReferred to: " + d.referTo + "." : ""));
+  SS("Decision-Maker and Date", official ? d.authorized.decider.name + ", " + d.authorized.decider.role + ", on " + mdy(d.authorized.at.slice(0, 10)) + "." : "Not yet authorized.");
+  SS("Authorization Status", official ? "Authorized." : "This determination is proposed and has not yet been authorized by the program's authorized decision-maker.");
+  // 12
+  S("Reasons for the Determination");
+  L.push(H(d.reasons) ? d.reasons : NP);
+  // 13
   var ownCorr = H(d.corrective) && !(s.auto && d.corrective === s.auto["det.corrective"]);
-  L.push("## Required Actions");
-  L.push(ownCorr ? d.corrective : (steps.length ? steps.map(function(x, i){ return (i + 1) + ". " + x; }).join("\n") + (H(d.cureDeadline) ? "\n\nThese items must be received no later than " + mdy(d.cureDeadline) + "." : "") : "No further action is required from you at this time."));
-  // appeal
+  var steps = need.map(function(x){ return "Submit: " + x.name + holder(x.member) + "."; }).concat(open.map(function(x){ return "Provide clarification: " + line(x.conflict); }));
+  S("Required Corrective Actions");
+  SS("Items You Must Provide", ownCorr ? d.corrective : (steps.length ? steps.map(function(x, i){ return (i + 1) + ". " + x; }).join("\n") : "No further action is required from you at this time."));
+  SS("Deadline", H(d.cureDeadline) && (steps.length || ownCorr) ? "No later than " + mdy(d.cureDeadline) + "." : "No deadline has been set.");
+  SS("Responsible Parties", steps.length || ownCorr ? "You are responsible for providing the items listed above. I am responsible for reviewing them when received" + (H(cw.name) ? " (" + cw.name + ")" : "") + "." : "Not applicable.");
+  // 14
   var ap = H(d.appeal) ? d.appeal : pc.appeal;
-  L.push("## Reconsideration and Appeal");
-  L.push((H(ap) ? ap : "If you disagree with this determination, you may contact my office to request information on how to request reconsideration.") + (H(pc.appealContact) ? "\n\n" + pc.appealContact : ""));
+  S("Reconsideration and Appeal Rights");
+  SS("Your Right to Request Reconsideration or Appeal", H(ap) ? ap : "If you disagree with this determination, you may contact my office to request information on how to request reconsideration.");
+  SS("Contact Information", H(pc.appealContact) ? pc.appealContact : UL([cw.name, cw.phone, cw.email]));
   L.push("If you have any questions regarding this letter, please contact me" + (H(cw.phone) ? " at " + cw.phone : "") + (H(cw.email) ? (H(cw.phone) ? " or " : " at ") + cw.email : "") + ". You must report any change in your address, household, or income.");
-  return L.join("\n\n").replace(/ -- /g, " \u2014 ");
+  return L.join("\n\n").replace(/ -- /g, " — ");
+}
+/** Renders the letter body: "## N. Title" -> numbered section header, "### N.N Title" -> subsection; the rest as paragraphs and lists. */
+function renderLetter(md){
+  var parts = String(md || "").split(/\n(?=#{2,3} )/), out = "", open = false;
+  if(!/^#{2,3} /.test(parts[0] || "")){ out += mdToHtml(parts.shift()); }
+  parts.forEach(function(chunk){
+    var nl = chunk.indexOf("\n"), head = nl < 0 ? chunk : chunk.slice(0, nl), rest = nl < 0 ? "" : chunk.slice(nl + 1).trim();
+    if(/^## /.test(head)){
+      if(open) out += '</div></div>';
+      var t = head.slice(3).trim(), m = t.match(/^(\d+)\.\s*(.*)$/);
+      out += '<div class="fema-section"><div class="fema-section-head">' + (m ? '<span class="fema-section-num">' + m[1] + '</span>' : '') + '<span class="fema-section-title">' + E(m ? m[2] : t) + '</span></div><div class="fema-section-body">';
+      open = true;
+    } else {
+      out += '<div class="fema-subhead">' + E(head.slice(4).trim()) + '</div>';
+    }
+    if(H(rest)) out += mdToHtml(rest);
+  });
+  if(open) out += '</div></div>';
+  return out;
 }
 function letterRecord(s, info){
   var pc = pcfg(cfg(), s.pid), d = s.det, ls = letterStatus(s), crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; });
@@ -34570,7 +34621,7 @@ function aiLetter(key){
   var p = dvParseKey(key), sys = "", instr = "";
   if(p.kind === "dcm"){ sys = DCM_LETTER_SYSTEM_PROMPT; instr = (QUICK_PROMPTS.determinationLetter || "") + "\n\nCASE FILE (JSON):\n" + snapshot(key); }
   else { var r = dvApxRec(p.pid, p.k); if(!r) return; sys = apxSystemPrompt(p.pid, r, "statusLetter"); instr = "Write the determination letter for this application."; }
-  instr += "\n\n" + letterRecord(s, info) + "\n\nWrite the complete letter body now. Cover, in this order, every part of the review record above: the request and reported needs, the household, documents received, documents still required, the review of the file, the findings, each program requirement reviewed, the committee review, the conclusion, the determination (stating plainly whether it is proposed or authorized), the reasons, the required actions with any deadline, and reconsideration/appeal rights exactly as given. Use only facts in the record. Use short section headings and bulleted lists; do not use tables. Do not write the letterhead, date, address, case information box, salutation, closing or signature.";
+  instr += "\n\n" + letterRecord(s, info) + "\n\nWrite the complete letter body now. Cover, in this order, every part of the review record above: the request and reported needs, the household, documents received, documents still required, the review of the file, the findings, each program requirement reviewed, the committee review, the conclusion, the determination (stating plainly whether it is proposed or authorized), the reasons, the required actions with any deadline, and reconsideration/appeal rights exactly as given. Use only facts in the record. Keep exactly the same numbered structure as the review record: section headings written \"## 1. Title\" through \"## 14. Title\" and subsections written \"### 2.1 Title\" (section 15, Certification, is printed by the system). Under each subsection write formal prose or bulleted lists; do not use tables. Do not write the letterhead, date, address, case information box, salutation, closing or signature.";
   aiBusy(true, "letter");
   apxAiCall(sys, [{type:"text", text:instr}], 12000).then(function(t){
     t = String(t || "").replace(/^\s*Dear [^\n]*\n+/, "").trim(); if(!H(t)) throw new Error("The AI reply was empty. Nothing was changed.");
@@ -34583,7 +34634,7 @@ function printLetter(key){
   var p = dvParseKey(key), d = s.det, org = {}; try{ org = currentOrgProfile() || {}; }catch(e){}
   var official = d.authorized && !d.amended, cw = caseManagerFor(key, info), rc = recipient(key, info), today = longDate(), body = H(d.letterText) ? d.letterText : letterBody(s, info);
   var c = p.kind === "dcm" ? (dvDcmCase(p.caseId) || {}) : {}, orgName = H(org.name) ? org.name : (c.caseManagerOrg || "");
-  var html = '<style>.erd-cl .asst-h{border-bottom:none !important;padding-bottom:0 !important;}.erd-cl .erd-cl-mark{text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:800;letter-spacing:.08em;margin:0 0 12px;}.erd-cl .erd-cl-cert{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:2.1;margin-top:22px;break-inside:avoid;page-break-inside:avoid;}</style><div class="erd-cl">';
+  var html = '<style>.erd-cl .asst-h{border-bottom:none !important;padding-bottom:0 !important;}.erd-cl .fema-section-num{background:#E6E6E6 !important;color:#000 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.erd-cl .fema-section-body{font-size:10.5pt;}.erd-cl .fema-subhead{margin:10px 0 4px;}.erd-cl .erd-cl-mark{text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:800;letter-spacing:.08em;margin:0 0 12px;}.erd-cl .erd-cl-cert{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:2.1;margin-top:22px;break-inside:avoid;page-break-inside:avoid;}</style><div class="erd-cl">';
   // letterhead: logo + business information, then the accent bar
   html += '<div class="letter-letterhead">' + (H(org.logoDataUrl) ? '<img class="letter-letterhead-logo" src="' + org.logoDataUrl + '" alt="Organization logo">' : '') + '<div class="letter-letterhead-info">' +
     (H(orgName) ? '<div class="lh-name">' + E(orgName) + '</div>' : '') + (H(org.address) ? '<div class="lh-row">' + E(org.address) + '</div>' : '') + (H(org.phone) ? '<div class="lh-row">' + E(org.phone) + '</div>' : '') +
@@ -34596,12 +34647,12 @@ function printLetter(key){
     (p.kind === "dcm" ? (H(c.disasterName) ? '<tr><td class="cib-label">Disaster</td><td class="cib-val">' + E(c.disasterName) + '</td></tr>' : '') + (H(c.disasterDate) ? '<tr><td class="cib-label">Incident Date</td><td class="cib-val">' + mdy(c.disasterDate) + '</td></tr>' : '') : '<tr><td class="cib-label">Program</td><td class="cib-val">' + E(info.program) + '</td></tr>') +
     (H(info.intake) ? '<tr><td class="cib-label">Application Date</td><td class="cib-val">' + mdy(info.intake) + '</td></tr>' : '') +
     '<tr><td class="cib-label">Applicant</td><td class="cib-val">' + E(H(info.name) ? nameTitleCase(info.name) : "—") + '</td></tr></table></div></div>';
-  html += '<div class="letter-salutation">Dear ' + E(rc.salute) + ',</div><div class="letter-body">' + mdToHtml(body) + '</div>';
+  html += '<div class="letter-salutation">Dear ' + E(rc.salute) + ',</div><div class="letter-body">' + renderLetter(body) + '</div>';
   // closing + Your Case Manager card
   html += '<div class="letter-closinggrid"><div class="letter-closing">Sincerely,<br><br>' + E(cw.name || "Case Manager") + (H(cw.title) ? '<br>' + E(cw.title) : '') + (H(orgName) ? '<br>' + E(orgName) : '') + '</div>' +
     (H(cw.name) || H(cw.phone) || H(cw.email) ? '<div class="letter-cm-card"><div class="cmc-head">Your Case Manager</div>' + (H(cw.name) ? '<div class="cmc-name">' + E(cw.name) + '</div>' : '') + (H(cw.phone) ? '<div>' + E(cw.phone) + '</div>' : '') + (H(cw.email) ? '<div>' + E(cw.email) + '</div>' : '') + '</div>' : '') + '</div>';
   // certification: signature spaces for the real officials -- signatures are never created
-  html += '<div class="erd-cl-cert"><b>CERTIFICATION</b><br>Case Manager: ' + E(cw.name || "") + ' &nbsp; Signature: ______________________________ &nbsp; Date: ______________<br>' +
+  html += '<div class="erd-cl-cert"><div class="fema-section-head"><span class="fema-section-num">15</span><span class="fema-section-title">Certification and Approval</span></div>Case Manager: ' + E(cw.name || "") + ' &nbsp; Signature: ______________________________ &nbsp; Date: ______________<br>' +
     'Authorized Decision-Maker: ' + E(official ? d.authorized.decider.name + ", " + d.authorized.decider.role : "") + ' &nbsp; Signature: ______________________________ &nbsp; Date: ______________</div>';
   // footer bar
   var fc = [];
