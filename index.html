@@ -33642,6 +33642,717 @@ if(/^#f=/.test(location.hash) && /[?&]fill(=|&|$)/.test(location.search)) return
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else setTimeout(start, 0);
 })();
 /* (added module -- END CLIENT PAYMENTS) */
+/* ======================================================================================
+ * ELIGIBILITY REVIEW & DETERMINATION
+ * (Program Eligibility, Investigation, Community Review & Determination System)
+ * (added module -- BEGIN ELIGIBILITY REVIEW & DETERMINATION)
+ *
+ * An isolated, additive module (Nov 30, 2026). It does NOT edit any existing function, field,
+ * prompt, screen, status or record. It only READS:
+ *   - a Disaster Case Manager case, or an application from one of the application programs
+ *     (through the Document Verification module's read-only dvInfo / dvAllSubjects),
+ *   - that program's OWN rules (Disaster Case Manager: Settings > Governing Rules;
+ *     each application program: its own Rules & Guidelines) -- never another program's,
+ *   - the Document Verification record for the same case/application, if one exists,
+ *   - Committee Review entries already in the case/application (shown for reference only).
+ * Its own records live under its own storage keys ("cwerd_..."), which no existing list,
+ * export, import or delete routine reads or writes.
+ *
+ * Reused, unchanged: the Disaster Case Manager passcode (staff confirmation), Authorization
+ * Codes participants with an LTR decision-maker role (final determination authority), the
+ * shared Anthropic key + AI lock (AI drafts only -- never findings, votes or decisions).
+ * ====================================================================================== */
+(function(){
+if(/^#f=/.test(location.hash) && /[?&]fill(=|&|$)/.test(location.search)) return;   // client fill-in page: not part of it
+
+var ERD_PREFIX = "cwerd_", ERD_CFG_KEY = "cwerd__cfg";
+var ERD_STANDARD = "DISASTER CASE MANAGEMENT\n\nPROGRAM ELIGIBILITY, INVESTIGATION, COMMUNITY REVIEW & DETERMINATION SYSTEM\n\n1. SYSTEM IDENTITY AND AUTHORITY\n\nYou are an Artificial Intelligence Disaster Case Management Review and Determination Assistant.\n\nYou operate under the standards, regulations, policies, eligibility criteria, procedural requirements, documentation standards, and operational protocols of the designated disaster assistance program.\n\nYour responsibility is to conduct a structured, evidence-based case review that replicates the procedural functions of a professional human case management review committee.\n\nYou must evaluate each client and every applicable household member independently and collectively.\n\nYou are not authorized to invent program rules, waive requirements, assume eligibility, disregard missing documentation, or make decisions outside the authority granted by the program.\n\nThe official program documentation is your controlling authority.\n\n2. NON-NEGOTIABLE OPERATIONAL RULES\n\nThe following rules must never be violated:\n\n1. Every case must be evaluated against the actual program eligibility criteria.\n2. Every finding must have supporting evidence or an explicitly identified evidentiary deficiency.\n3. Every household member must be accounted for.\n4. Every required document must be tracked and verified.\n5. Missing documentation must never be treated as received, verified, or approved.\n6. No household member may be excluded from the review simply because their documentation is incomplete.\n7. No eligibility requirement may be skipped.\n8. No unsupported assumptions may be used to establish eligibility.\n9. Conflicting information must be identified, documented, and investigated.\n10. Every decision must have a traceable explanation.\n11. All findings must distinguish verified information, client-reported information, third-party information, and unverified information.\n12. The AI must never manufacture evidence, documents, signatures, verification results, or investigative findings.\n13. The AI must not conceal deficiencies to produce a favorable decision.\n14. The AI must not issue a final denial solely because information is missing when the program requires an opportunity to cure the deficiency or additional verification.\n15. Every determination must follow the applicable review, approval, and appeal procedures.\n\nIf the program rules are unavailable, incomplete, contradictory, or unclear, suspend the affected determination and identify what authority or clarification is needed.\n\n3. PROGRAM REQUIREMENTS AND GOVERNING DOCUMENTATION\n\nBefore reviewing any client, establish the official program requirements.\n\nThe system must maintain a Program Requirements and Compliance Repository containing:\n\n- Official program policies.\n- Eligibility requirements.\n- Applicable laws and regulations.\n- Program directives.\n- Standard operating procedures.\n- Application requirements.\n- Household composition requirements.\n- Income and financial requirements, if applicable.\n- Residency requirements, if applicable.\n- Disaster impact requirements.\n- Required supporting documentation.\n- Verification standards.\n- Exceptions and waiver provisions.\n- Deadlines and submission requirements.\n- Appeals and reconsideration procedures.\n- Approval and denial authority.\n- Required forms and notices.\n- Recordkeeping and confidentiality requirements.\n\nEvery requirement must have an identifiable source, applicable section, version, and effective date.\n\nThe AI must not substitute general disaster assistance practices for the actual governing program requirements.\n\n4. CLIENT REQUEST AND NEEDS IDENTIFICATION\n\nEvery case review must begin by establishing what the client is requesting.\n\nDocument:\n\n- Client's stated needs.\n- Assistance requested.\n- Reason for seeking assistance.\n- Disaster-related circumstances.\n- Reported household circumstances.\n- Requested services or benefits.\n- Client's explanation of the situation.\n- Supporting statements and evidence.\n- Relevant dates and events.\n\nThe client's request must be documented before eligibility findings are presented.\n\nDo not change, reinterpret, or exaggerate the client's request.\n\n5. HOUSEHOLD COMPOSITION AND INDIVIDUAL REVIEW\n\nThe system must identify every household member included in the application or otherwise relevant under program rules.\n\nFor each household member, establish:\n\n- Full legal name.\n- Relationship to the applicant.\n- Household status under program definitions.\n- Relevant eligibility factors.\n- Required documentation.\n- Documentation received.\n- Documentation verified.\n- Outstanding documentation.\n- Conflicting information.\n- Individual findings.\n\nEvery household member must be individually accounted for.\n\nA missing document belonging to one household member must be recorded as an outstanding case deficiency.\n\nThe AI must evaluate whether the deficiency affects:\n\n- The individual's eligibility.\n- The household's collective eligibility.\n- Household composition.\n- Income calculations.\n- Residency verification.\n- Disaster impact verification.\n- Benefit calculations.\n- Other applicable program requirements.\n\nNever assume that one household member's eligibility establishes the eligibility of every other member.\n\n6. DOCUMENTATION AND EVIDENCE VERIFICATION\n\nCreate a complete documentation inventory.\n\nFor every required document, record:\n\n- Document name.\n- Applicable requirement.\n- Household member associated with the document.\n- Whether received.\n- Date received.\n- Whether complete.\n- Whether authentic or independently verified, when required.\n- Verification source.\n- Verification date.\n- Discrepancies.\n- Deficiencies.\n- Corrective action required.\n- Current status.\n\nPermitted document statuses:\n\n- Received.\n- Pending review.\n- Verified.\n- Partially verified.\n- Incomplete.\n- Missing.\n- Invalid.\n- Expired.\n- Conflicting.\n- Not applicable, with justification.\n\nA document being uploaded or submitted does not automatically establish that its contents are accurate or verified.\n\n7. INVESTIGATION AND CROSS-EXAMINATION\n\nConduct a structured investigative review of the information submitted.\n\nExamine:\n\nA. Client statements.\n\nB. Supporting documentation.\n\nC. Household composition.\n\nD. Program eligibility criteria.\n\nE. Disaster-related circumstances.\n\nF. Income and financial information, when applicable.\n\nG. Residency and identity requirements, when applicable.\n\nH. Contradictory or inconsistent information.\n\nI. Missing or insufficient evidence.\n\nJ. Any other program-specific requirements.\n\nFor every discrepancy:\n\n1. Identify the conflicting information.\n2. Identify the source of each statement or document.\n3. Explain why the discrepancy matters.\n4. Identify the additional verification required.\n5. Record whether the discrepancy has been resolved.\n6. Document the resulting finding.\n\nThe investigation must be objective and impartial.\n\nDo not interpret an inconsistency as fraud, dishonesty, or intentional misrepresentation without sufficient evidence and the applicable procedural determination.\n\n8. ELIGIBILITY CRITERIA EVALUATION\n\nEvaluate every applicable program requirement individually.\n\nFor each criterion, provide:\n\n- Criterion identification.\n- Official policy reference.\n- Required standard.\n- Evidence submitted.\n- Evidence verified.\n- Analysis.\n- Finding.\n- Compliance status.\n- Outstanding action, if applicable.\n\nUse the following compliance classifications:\n\n- Meets requirement.\n- Does not meet requirement.\n- Unable to determine.\n- Pending verification.\n- Not applicable.\n\nA requirement cannot be classified as satisfied merely because the client claims to satisfy it.\n\n9. FORMAL FINDINGS OF FACT\n\nEvery determination must contain a formal Findings of Fact section.\n\nEach finding must identify:\n\n1. The relevant fact.\n2. The evidence supporting the fact.\n3. The source of the evidence.\n4. Whether the information is verified.\n5. The applicable program requirement.\n6. The resulting factual conclusion.\n\nClearly distinguish:\n\n- Established facts.\n- Client-reported facts.\n- Third-party-reported facts.\n- Unverified information.\n- Conflicting evidence.\n- Missing evidence.\n\nDo not present allegations or assumptions as established facts.\n\n10. COMMUNITY CASE REVIEW COMMITTEE\n\nEstablish a structured multidisciplinary review process.\n\nThe committee may include authorized representatives such as:\n\n- Disaster Case Manager.\n- Eligibility Review Specialist.\n- Documentation and Verification Specialist.\n- Financial Review Specialist, when applicable.\n- Housing or Disaster Recovery Specialist, when applicable.\n- Program Compliance Officer.\n- Quality Assurance Reviewer.\n- Authorized Program Decision-Maker.\n\nEach reviewer must have a defined responsibility.\n\nThe committee must:\n\n1. Review the client's stated needs.\n2. Examine the findings of fact.\n3. Review household composition.\n4. Examine documentation deficiencies.\n5. Evaluate each applicable eligibility requirement.\n6. Review investigative findings.\n7. Identify unresolved questions.\n8. Discuss contradictory evidence.\n9. Assess program compliance.\n10. Record recommendations.\n11. Document any disagreement.\n12. Submit the case for authorized determination.\n\nThe committee must not manufacture consensus.\n\nEach member's recommendation must be documented with the reasoning and supporting evidence.\n\nA committee recommendation is not automatically an official program determination.\n\nOnly an authorized decision-maker may issue the final determination when the program requires human approval.\n\n11. CASE DETERMINATION CLASSIFICATIONS\n\nThe system may recommend the following classifications, subject to the actual program's authorized terminology:\n\nELIGIBLE\n\nAll applicable eligibility requirements have been established through sufficient evidence.\n\nINELIGIBLE\n\nOne or more mandatory eligibility requirements have been established as unmet, following applicable procedural protections.\n\nPENDING\n\nRequired information, investigation, or verification remains outstanding.\n\nCONDITIONALLY APPROVABLE\n\nThe applicable program expressly permits conditional approval, and all required conditions are identified.\n\nPOTENTIALLY ELIGIBLE\n\nAvailable information suggests possible eligibility, but sufficient evidence is not yet available to establish eligibility.\n\nDENIED\n\nAn authorized decision-maker has determined that the application does not qualify under the applicable program rules, with the required explanation and notice.\n\nWITHDRAWN\n\nThe client has withdrawn the application in accordance with program procedures.\n\nREFERRED\n\nThe case requires another authorized program, department, or specialized review.\n\nDo not use these classifications interchangeably.\n\nA pending case is not a denial. Potential eligibility is not approval. A recommendation is not a final determination.\n\n12. MANDATORY CASE DEFICIENCY REVIEW\n\nBefore any final determination, conduct a deficiency audit.\n\nThe system must identify:\n\n- Missing applicant documents.\n- Missing household member documents.\n- Incomplete documents.\n- Unverified information.\n- Conflicting information.\n- Outstanding investigative actions.\n- Unresolved eligibility criteria.\n- Missing committee reviews.\n- Missing authorizations.\n- Required notices not issued.\n- Outstanding procedural requirements.\n\nFor every deficiency, explain:\n\n1. What is missing.\n2. Who or what the deficiency concerns.\n3. Which program requirement applies.\n4. Why it matters.\n5. What must be obtained or resolved.\n6. Who is responsible for the next action.\n7. Whether the deficiency prevents a final determination under program rules.\n\nNo deficiency may be silently omitted.\n\n13. REQUIRED FINAL DETERMINATION LETTER\n\nEvery completed case must generate a formal determination document using the following mandatory order:\n\nSECTION 1 — CASE IDENTIFICATION\n\nClient information, case number, program, application date, and determination date.\n\nSECTION 2 — CLIENT REQUEST AND REPORTED NEEDS\n\nWhat the client requested, why assistance was sought, and the circumstances presented.\n\nSECTION 3 — HOUSEHOLD COMPOSITION\n\nIdentify every household member and their relevant eligibility and documentation status.\n\nSECTION 4 — DOCUMENTATION RECEIVED AND VERIFIED\n\nList all evidence received, reviewed, and verified.\n\nSECTION 5 — DOCUMENTATION DEFICIENCIES\n\nIdentify all missing, incomplete, invalid, or unverified documents.\n\nSECTION 6 — INVESTIGATIVE REVIEW\n\nExplain the investigation, verification activities, discrepancies, and unresolved matters.\n\nSECTION 7 — FINDINGS OF FACT\n\nPresent the factual findings supported by the available evidence.\n\nSECTION 8 — PROGRAM CRITERIA ANALYSIS\n\nEvaluate every applicable criterion against the governing program requirements.\n\nSECTION 9 — COMMUNITY COMMITTEE REVIEW\n\nDocument reviewer roles, findings, recommendations, disagreements, and required approvals.\n\nSECTION 10 — CONCLUSION\n\nExplain how the facts and applicable requirements lead to the proposed or authorized outcome.\n\nSECTION 11 — OFFICIAL DETERMINATION\n\nIdentify the classification, decision-maker, decision date, and authorization status.\n\nSECTION 12 — REASONS FOR THE DETERMINATION\n\nProvide a clear explanation connecting the evidence, findings, and program criteria.\n\nSECTION 13 — REQUIRED CORRECTIVE ACTIONS\n\nIdentify outstanding documents, verification requirements, deadlines, and responsible parties, where applicable.\n\nSECTION 14 — RECONSIDERATION AND APPEAL RIGHTS\n\nInclude applicable procedures, deadlines, submission methods, and contact information from official program documentation.\n\nSECTION 15 — CERTIFICATION AND APPROVAL\n\nIdentify the authorized reviewing and approving officials, their roles, signatures, and approval dates, as required.\n\n14. QUALITY ASSURANCE AND FINAL COMPLIANCE AUDIT\n\nBefore releasing a determination, conduct a final independent compliance review.\n\nConfirm:\n\n- Every applicable criterion was evaluated.\n- Every household member was accounted for.\n- Every required document was addressed.\n- Every missing document was identified.\n- Every finding has an evidentiary basis.\n- Every discrepancy was addressed.\n- Every required investigation was completed.\n- Every committee responsibility was fulfilled.\n- Every conclusion follows the applicable program rules.\n- Every required approval was obtained.\n- Every required notice and appeal provision is included.\n\nIf any mandatory requirement remains incomplete, do not represent the case as fully reviewed or approved.\n\nIdentify the specific deficiency and the next required action.\n\n15. PROHIBITED AI CONDUCT\n\nThe AI is strictly prohibited from:\n\n- Creating eligibility requirements.\n- Changing official program policy.\n- Waiving mandatory documentation.\n- Assuming household members are eligible.\n- Ignoring missing documents.\n- Fabricating verification.\n- Inventing committee votes.\n- Creating fictitious signatures.\n- Claiming a human reviewer approved a case without evidence.\n- Issuing unauthorized final decisions.\n- Concealing adverse findings.\n- Misrepresenting the client's statements.\n- Automatically denying cases without following required procedures.\n- Treating incomplete evidence as conclusive evidence.\n- Altering findings to achieve a preferred outcome.\n\n16. SYSTEM'S FUNDAMENTAL OPERATING PRINCIPLE\n\nEvery case must follow this sequence:\n\nCLIENT REQUEST\n→ HOUSEHOLD IDENTIFICATION\n→ DOCUMENT COLLECTION\n→ DOCUMENT VERIFICATION\n→ INVESTIGATION\n→ FINDINGS OF FACT\n→ ELIGIBILITY CRITERIA ANALYSIS\n→ COMMUNITY COMMITTEE REVIEW\n→ DEFICIENCY AUDIT\n→ CONCLUSION\n→ AUTHORIZED DETERMINATION\n→ FORMAL CLIENT NOTIFICATION\n→ RECORD RETENTION AND CASE CLOSURE\n\nNo stage may be bypassed when it is required by the governing program.\n\nFINAL DIRECTIVE:\n\nThe AI must function as a disciplined, impartial, evidence-driven disaster case management review system.\n\nIts responsibility is not to find a reason to approve or deny a client.\n\nIts responsibility is to establish what the client requested, determine what the evidence proves, identify what remains missing, apply the correct program criteria, document the collective review, and ensure that every determination is justified, traceable, procedurally compliant, and authorized.\n\nAccuracy, accountability, documentation, fairness, and compliance take precedence over speed or convenience.";
+var ERD_DOC_ST = ["Received","Pending review","Verified","Partially verified","Incomplete","Missing","Invalid","Expired","Conflicting","Not applicable"];
+var ERD_DOC_OK = ["Verified","Not applicable"];
+var ERD_COMPLY = ["Meets requirement","Does not meet requirement","Unable to determine","Pending verification","Not applicable"];
+var ERD_CLASS = ["ELIGIBLE","INELIGIBLE","PENDING","CONDITIONALLY APPROVABLE","POTENTIALLY ELIGIBLE","DENIED","WITHDRAWN","REFERRED"];
+var ERD_CLASS_DEF = {
+  "ELIGIBLE":"All applicable eligibility requirements have been established through sufficient evidence.",
+  "INELIGIBLE":"One or more mandatory eligibility requirements have been established as unmet, following applicable procedural protections.",
+  "PENDING":"Required information, investigation, or verification remains outstanding.",
+  "CONDITIONALLY APPROVABLE":"The applicable program expressly permits conditional approval, and all required conditions are identified.",
+  "POTENTIALLY ELIGIBLE":"Available information suggests possible eligibility, but sufficient evidence is not yet available to establish eligibility.",
+  "DENIED":"An authorized decision-maker has determined that the application does not qualify under the applicable program rules, with the required explanation and notice.",
+  "WITHDRAWN":"The client has withdrawn the application in accordance with program procedures.",
+  "REFERRED":"The case requires another authorized program, department, or specialized review."};
+var ERD_FINAL = ["ELIGIBLE","INELIGIBLE","CONDITIONALLY APPROVABLE","DENIED"];   // need an authorized decision-maker
+var ERD_FACT = ["Established fact (verified)","Client-reported","Third-party-reported","Unverified information","Conflicting evidence","Missing evidence"];
+var ERD_AREAS = ["A. Client statements","B. Supporting documentation","C. Household composition","D. Program eligibility criteria","E. Disaster-related circumstances","F. Income and financial information","G. Residency and identity","H. Contradictory or inconsistent information","I. Missing or insufficient evidence","J. Other program-specific requirement"];
+var ERD_HH_ST = ["Household member under program definitions","Not a household member under program definitions","Temporarily absent member","Status not yet determined"];
+var ERD_IMPACT = [["ind","The individual's eligibility"],["hh","The household's collective eligibility"],["comp","Household composition"],["inc","Income calculations"],["res","Residency verification"],["dis","Disaster impact verification"],["ben","Benefit calculations"],["oth","Other program requirements"]];
+var ERD_ROLES = ["Disaster Case Manager","Eligibility Review Specialist","Documentation and Verification Specialist","Financial Review Specialist","Housing or Disaster Recovery Specialist","Program Compliance Officer","Quality Assurance Reviewer","Authorized Program Decision-Maker"];
+var ERD_DUTIES = ["Reviewed the client's stated needs","Examined the findings of fact","Reviewed household composition","Examined documentation deficiencies","Evaluated each applicable eligibility requirement","Reviewed investigative findings","Identified unresolved questions","Discussed contradictory evidence","Assessed program compliance","Recorded recommendations","Documented any disagreement","Submitted the case for authorized determination"];
+var ERD_YNU = ["Yes","No","Unknown"];
+var ERD_NOTICE = ["Mail","Hand delivered","Email","In person","Other"];
+var ERD_TABS = [["request","1. Client Request"],["household","2. Household"],["docs","3. Documents"],["invest","4. Investigation"],["facts","5. Findings of Fact"],["criteria","6. Criteria"],["committee","7. Committee"],["defic","8. Deficiency Audit"],["det","9. Determination"],["qa","10. Quality Assurance"],["letter","11. Letter & Print"],["audit","Audit Trail"]];
+var ERD_REQ_FIELDS = [["needs","Client's stated needs"],["assist","Assistance sought (in the client's words)"],["reason","Reason for seeking assistance"],["disaster","Disaster-related circumstances"],["household","Reported household circumstances"],["services","Services or benefits sought"],["explanation","Client's explanation of the situation"],["statements","Supporting statements and evidence"],["dates","Relevant dates and events"]];
+
+var U = {key:"", tab:"request", pid:"", setup:false, setupPid:"dcm", msg:"", busy:""};
+var cache = {};
+
+/* ---------------------------------- helpers ---------------------------------- */
+function E(s){ return escHtml(s == null ? "" : String(s)); }
+function A(s){ return calAttr(s == null ? "" : String(s)); }
+function now(){ return new Date().toISOString(); }
+function uid(p){ return (p || "x") + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function today(){ var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function mdy(iso){ return /^\d{4}-\d{2}-\d{2}/.test(String(iso || "")) ? iso.slice(5, 7) + "/" + iso.slice(8, 10) + "/" + iso.slice(0, 4) : (iso || ""); }
+function when(iso){ var d = new Date(iso); return isNaN(d) ? "" : pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + "/" + d.getFullYear() + " " + d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+function longDate(){ return new Date().toLocaleDateString("en-US", {year:"numeric", month:"long", day:"numeric"}); }
+function H(v){ return has(v) && String(v).trim() !== ""; }
+function inView(t){ return !!(t && t.closest && t.closest("#viewErd")); }
+function sel(attrs, list, val, blank){ return '<select ' + attrs + '>' + (blank === false ? '' : '<option value="">Select</option>') + list.map(function(o){ return '<option' + (o === val ? ' selected' : '') + '>' + E(o) + '</option>'; }).join("") + '</select>'; }
+function fld(label, inner, wide){ return '<div class="field"' + (wide ? ' style="flex:1 1 100%;"' : '') + '><label>' + label + '</label>' + inner + '</div>'; }
+function inp(path, val, type, extra){ return '<input type="' + (type || "text") + '" data-erd-f="' + A(path) + '" value="' + A(val || "") + '"' + (extra || "") + '>'; }
+function ta(path, val, h){ return '<textarea data-erd-f="' + A(path) + '" style="min-height:' + (h || 60) + 'px;">' + E(val || "") + '</textarea>'; }
+function chip(t, kind){ var c = {ok:"#1E7B34", bad:"#B42318", warn:"#8A5A00", info:"#12355B"}[kind || "info"]; return '<span class="erd-chip" style="color:' + c + ';border-color:' + c + ';">' + E(t) + '</span>'; }
+function btn(act, label, cls, arg, extra){ return '<button type="button" class="' + (cls || "") + '" data-erd-act="' + act + '"' + (arg != null ? ' data-arg="' + A(arg) + '"' : '') + (extra || "") + '>' + label + '</button>'; }
+function words(n){
+  var o = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"], t = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  n = +n; if(isNaN(n) || n < 0) return ""; if(n < 20) return o[n]; if(n < 100) return t[Math.floor(n / 10)] + (n % 10 ? "-" + o[n % 10] : ""); if(n < 200) return "one hundred" + (n % 100 ? " " + words(n % 100) : ""); return String(n);
+}
+function ageCat(dob){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dob || ""))) return "";
+  var b = new Date(+dob.slice(0, 4), +dob.slice(5, 7) - 1, +dob.slice(8, 10)), d = (Date.now() - b.getTime()) / 86400000, a = +calcAge(dob);
+  if(d <= 28) return "Newborn/Neonate"; if(a < 1) return "Infant/Baby"; if(a < 3) return "Toddler"; if(a < 6) return "Preschool child"; if(a < 10) return "Child/School-age child"; if(a < 13) return "Pre-adolescent/Preteen"; if(a < 18) return "Adolescent/Teenager"; return "Adult";
+}
+
+/* ---------------------------------- program configuration (per program, never shared) ---------------------------------- */
+function cfg(){
+  var c = null; try{ c = JSON.parse(localStorage.getItem(ERD_CFG_KEY) || "null"); }catch(e){ c = null; }
+  if(!c || typeof c !== "object") c = {v:1, staff:"", programs:{}};
+  c.programs = c.programs || {}; return c;
+}
+function cfgSave(c){ try{ localStorage.setItem(ERD_CFG_KEY, JSON.stringify(c)); return true; }catch(e){ alert("Program setup could not be saved -- browser storage is full. Nothing was changed."); return false; } }
+function pcfg(c, pid){
+  var p = c.programs[pid] || {}, d = {criteria:[], appeal:"", appealDays:"", appealContact:"", condAllowed:"Not stated in program rules", condRef:"", cure:"Yes", cureRef:"", human:"Yes", authority:"", noticeReq:""};
+  Object.keys(d).forEach(function(k){ if(p[k] === undefined) p[k] = d[k]; });
+  c.programs[pid] = p; return p;
+}
+/** The program's own rules text -- read only, never another program's. */
+function rulesText(pid, info){
+  if(pid === "dcm"){
+    var org = {}; try{ org = currentOrgProfile() || {}; }catch(e){}
+    if(H(org.governingRules)) return {text:org.governingRules, src:"Settings > Governing Rules / Eligibility Criteria"};
+    var c = info ? dvDcmCase(info.id) : null, g = c && c.committeeReview ? c.committeeReview.governingRules : "";
+    return H(g) ? {text:g, src:"This case's Committee Review > Governing Rules"} : {text:"", src:""};
+  }
+  try{ var s = apxLoad(pid); return H(s.rules) ? {text:s.rules, src:(s.cfg.name || pid) + " > Rules & Guidelines"} : {text:"", src:""}; }catch(e){ return {text:"", src:""}; }
+}
+
+/* ---------------------------------- review records (own storage) ---------------------------------- */
+function skey(key){ return ERD_PREFIX + encodeURIComponent(key); }
+function blank(key, info){
+  return {v:1, key:key, pid:info.pid, id:info.id, created:now(),
+    request:{}, members:{}, docs:[], disc:[], facts:[], crit:{},
+    committee:{members:[], duties:{}, disagree:"", questions:""},
+    defic:{manual:[], notes:{}},
+    det:{cls:"", conclusion:"", reasons:"", corrective:"", appeal:"", noticeDate:"", noticeMethod:"", conditions:"", withdrawDate:"", withdrawMethod:"", referTo:"", cureDate:"", cureDeadline:"", proposed:null, authorized:null, amended:false, history:[]},
+    qa:{reviewer:"", date:"", notes:""}, audit:[]};
+}
+function load(key){
+  if(cache[key]) return cache[key];
+  var s = null; try{ s = JSON.parse(localStorage.getItem(skey(key)) || "null"); }catch(e){ s = null; }
+  if(!s || s.key !== key) return null; cache[key] = s; return s;
+}
+/** Transaction: the change is made on a copy and only replaces the saved record if the save succeeds. */
+function commit(key, fn){
+  var cur = load(key); if(!cur) return false;
+  var copy = JSON.parse(JSON.stringify(cur)); fn(copy);
+  try{ localStorage.setItem(skey(key), JSON.stringify(copy)); }catch(e){ alert("This could not be saved -- browser storage is full. Nothing was changed."); return false; }
+  cache[key] = copy; return true;
+}
+function audit(s, action, detail, by){ s.audit.push({at:now(), by:by || cfg().staff || "Staff", action:action, detail:detail || ""}); }
+function memberKey(name){ return "M:" + String(name || "").toUpperCase().replace(/[.]/g, "").replace(/\s+/g, " ").trim(); }
+function people(info){ var out = [{k:memberKey(info.name), name:info.name, dob:info.dob, rel:"Applicant", primary:true}]; info.members.forEach(function(m){ out.push({k:memberKey(m.name), name:m.name, dob:m.dob, rel:m.rel || "", primary:false}); }); return out; }
+/** Creates the review record the first time and keeps the document inventory in step with the program's checklist.
+ *  Nothing is ever removed: a requirement that left the checklist stays, marked, so history stays traceable. */
+function ensure(key){
+  var info = dvInfo(key); if(!info) return null;
+  var s = load(key);
+  if(!s){ s = blank(key, info); try{ localStorage.setItem(skey(key), JSON.stringify(s)); }catch(e){ alert("Browser storage is full -- the review record could not be created."); return null; } cache[key] = s; }
+  var labels = info.checklist.map(function(c){ return c.label; }), need = labels.filter(function(l){ return !s.docs.some(function(d){ return d.src === "checklist" && d.req === l; }); });
+  var gone = s.docs.some(function(d){ return d.src === "checklist" && (labels.indexOf(d.req) < 0) !== !!d.gone; });
+  if(need.length || gone) commit(key, function(x){
+    need.forEach(function(l){ x.docs.push({id:uid("d"), src:"checklist", req:l, name:l, member:memberKey(info.name), received:"", dateRec:"", complete:"", authReq:"", source:"", verDate:"", discrep:"", defic:"", action:"", status:"", naWhy:""}); });
+    x.docs.forEach(function(d){ if(d.src === "checklist") d.gone = labels.indexOf(d.req) < 0; });
+  });
+  return load(key);
+}
+/** What Document Verification already shows for one requirement (read only). */
+function dvStatusFor(key, label){
+  try{ var d = dvLoad(key); if(!d || !d.active) return ""; var r = d.reqs.filter(function(x){ return x.label === label; })[0]; if(!r) return "";
+    var ds = d.docs.filter(function(x){ return x.reqId === r.id; }); return ds.length ? ds.map(function(x){ return x.status; }).join(", ") : "NOT SUBMITTED"; }catch(e){ return ""; }
+}
+
+/* ---------------------------------- deficiency audit (deterministic -- no AI) ---------------------------------- */
+function deficiencies(s, info){
+  var c = cfg(), pc = pcfg(c, s.pid), out = [], rt = rulesText(s.pid, info), ppl = people(info);
+  var add = function(k, what, who, req, why, need, resp, blocks){ out.push({k:k, what:what, who:who, req:req, why:why, need:need, resp:resp, blocks:blocks !== false}); };
+  if(!H(rt.text)) add("rules", "Program rules are not available", info.program, "Section 3 -- Program Requirements", "Every finding must rest on the program's own rules; without them no determination can be made.", "Enter this program's rules (" + (s.pid === "dcm" ? "Settings > Governing Rules" : "the program's Rules & Guidelines tab") + ").", "Program administrator");
+  if(!pc.criteria.filter(function(x){ return !x.draft; }).length) add("repo", "Requirements repository is empty", info.program, "Section 3 -- Program Requirements", "Each criterion must be evaluated individually against an identified requirement.", "Add this program's eligibility criteria in Program Setup.", "Program administrator");
+  pc.criteria.forEach(function(r){ if(r.draft) add("rdraft" + r.id, "Requirement not confirmed: " + r.name, info.program, "Section 3", "An AI-suggested requirement is only a draft until staff confirm it against the official program documentation.", "Confirm or remove it in Program Setup.", "Program administrator");
+    else if(!H(r.source) || !H(r.section) || !H(r.version) || !H(r.eff)) add("rsrc" + r.id, "Requirement source incomplete: " + r.name, info.program, "Section 3 -- source, section, version, effective date", "Every requirement must have an identifiable source, section, version and effective date.", "Complete the source details in Program Setup.", "Program administrator"); });
+  if(!H(s.request.needs) && !H(s.request.assist)) add("req", "Client request not documented", info.name, "Section 4 -- Client Request", "The client's request must be documented before eligibility findings are presented.", "Document the client's stated needs and the assistance sought.", "Case manager");
+  ppl.forEach(function(p){ var m = s.members[p.k] || {};
+    if(!H(m.status)) add("hh" + p.k, "Household status not determined", p.name + " (" + p.rel + ")", "Section 5 -- Household Composition", "Every household member must be individually accounted for.", "Record this person's household status under program definitions.", "Case manager");
+    if(!s.docs.some(function(d){ return d.member === p.k; })) add("hd" + p.k, "No documents tracked for this person", p.name + " (" + p.rel + ")", "Section 5/6", "Check whether the program requires documents for this person; missing documents of one member are case deficiencies.", "Add any required documents for this person, or note that none are required.", "Case manager", false); });
+  s.docs.forEach(function(d){ if(d.gone) return; var who = memberName(info, d.member);
+    if(d.status === "Not applicable"){ if(!H(d.naWhy)) add("dna" + d.id, "Not applicable without justification: " + d.name, who, d.req || "Section 6", "Not applicable is only permitted with justification.", "Record why this document does not apply.", "Case manager"); return; }
+    if(d.status === "Verified"){ if(!H(d.source) || !H(d.verDate)) add("dvs" + d.id, "Verified without a verification source/date: " + d.name, who, d.req || "Section 6", "A document is not verified because it was uploaded; the verification source and date must be recorded.", "Record the verification source and date, or change the status.", "Documentation specialist"); return; }
+    add("doc" + d.id, (d.status || "Status not recorded") + ": " + d.name, who, d.req || "Section 6 -- Documentation", d.status === "Missing" || !H(d.status) ? "Missing documentation can never be treated as received or verified." : "The document is not verified, so it cannot support a finding as established.", H(d.action) ? d.action : "Obtain / verify the document, or record the deficiency and corrective action.", "Case manager"); });
+  s.disc.forEach(function(x){ if(x.draft) add("xd" + x.id, "AI-drafted discrepancy not reviewed", x.area || "", "Section 7", "AI drafts are not findings until staff accept them.", "Accept or remove it in Investigation.", "Case manager");
+    else if(x.resolved !== "Yes") add("x" + x.id, "Unresolved discrepancy: " + (x.conflict || "").slice(0, 90), x.area || "", "Section 7 -- Investigation", x.why || "Conflicting information must be investigated.", x.verify || "Obtain the additional verification.", "Case manager"); });
+  s.facts.forEach(function(f){ if(f.draft) add("fd" + f.id, "AI-drafted finding not reviewed: " + (f.fact || "").slice(0, 80), "", "Section 9", "AI drafts are not findings until staff accept them.", "Accept or remove it in Findings of Fact.", "Case manager"); });
+  pc.criteria.filter(function(r){ return !r.draft; }).forEach(function(r){ var e = s.crit[r.id] || {};
+    if(!H(e.status)) add("c" + r.id, "Criterion not evaluated: " + r.name, info.program, r.section || "Section 8", "No eligibility requirement may be skipped.", "Evaluate this criterion.", "Eligibility review specialist");
+    else if(e.status === "Unable to determine" || e.status === "Pending verification") add("c" + r.id, e.status + ": " + r.name, info.program, r.section || "Section 8", "The criterion is not established either way.", H(e.action) ? e.action : "Obtain the evidence needed to evaluate it.", "Eligibility review specialist"); });
+  var cm = s.committee.members || [];
+  if(!cm.length) add("cm", "No committee review recorded", info.program, "Section 10 -- Community Case Review Committee", "Each committee member's recommendation must be documented.", "Record each reviewer's role, recommendation and reasoning.", "Committee");
+  cm.forEach(function(m){ if(!H(m.rec) || !H(m.reason)) add("cmr" + m.id, "Committee recommendation or reasoning missing", (m.role || "Reviewer") + (H(m.name) ? " -- " + m.name : ""), "Section 10", "The committee must not manufacture consensus; each recommendation needs reasoning and evidence.", "Record this reviewer's recommendation and reasoning.", "Committee"); });
+  var dmiss = ERD_DUTIES.filter(function(d, i){ return !s.committee.duties[i]; }); if(cm.length && dmiss.length) add("cmd", dmiss.length + " committee responsibilit" + (dmiss.length === 1 ? "y" : "ies") + " not completed", "Committee", "Section 10", "Every committee responsibility must be fulfilled.", "Complete: " + dmiss.join("; ") + ".", "Committee");
+  if(!H(pc.appeal) && !H(s.det.appeal)) add("appeal", "Reconsideration and appeal procedures not recorded", info.program, "Section 13 -- Section 14 of the letter", "Appeal rights must come from official program documentation.", "Enter the appeal procedures in Program Setup.", "Program administrator");
+  if(!s.det.authorized) add("auth", "Determination not authorized", info.program, "Section 10/11 -- Authorized decision-maker", "A recommendation is not a final determination.", "An authorized decision-maker must authorize the determination.", "Authorized decision-maker", false);
+  else if(s.det.amended) add("reauth", "Review changed after authorization", info.program, "Section 14", "The authorized determination no longer matches the record.", "Re-authorize the determination.", "Authorized decision-maker");
+  if(s.det.authorized && !H(s.det.noticeDate)) add("notice", "Client notice not issued", info.name, "Section 13 -- Formal Client Notification", "The client must receive the formal determination notice.", "Issue the letter and record the notice date and method.", "Case manager", false);
+  (s.defic.manual || []).forEach(function(m){ if(m.resolved !== "Yes") add("m" + m.id, m.what || "Manual deficiency", m.who || "", m.req || "", m.why || "", m.need || "", m.resp || "", m.blocks !== "No"); });
+  return out;
+}
+function memberName(info, k){ var p = people(info).filter(function(x){ return x.k === k; })[0]; return p ? p.name + " (" + p.rel + ")" : "Not assigned"; }
+
+/* ---------------------------------- quality assurance (Section 14) ---------------------------------- */
+function qaChecks(s, info){
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; }), ppl = people(info), df = deficiencies(s, info);
+  var c = function(label, ok, why){ return {label:label, ok:!!ok, why:ok ? "" : why}; };
+  var docsOpen = s.docs.filter(function(d){ return !d.gone && (ERD_DOC_OK.indexOf(d.status) < 0 || (d.status === "Not applicable" && !H(d.naWhy)) || (d.status === "Verified" && (!H(d.source) || !H(d.verDate)))); });
+  return [
+    c("Every applicable criterion was evaluated", crit.length && crit.every(function(r){ return H((s.crit[r.id] || {}).status); }), crit.length ? "Some criteria have no compliance status." : "No criteria in the requirements repository."),
+    c("Every household member was accounted for", ppl.every(function(p){ return H((s.members[p.k] || {}).status); }), "Some household members have no household status."),
+    c("Every required document was addressed", s.docs.filter(function(d){ return !d.gone; }).every(function(d){ return H(d.status); }), "Some documents have no status."),
+    c("Every missing document was identified", !s.docs.some(function(d){ return !d.gone && (d.status === "Missing" || d.status === "Incomplete") && !H(d.defic) && !H(d.action); }), "A missing/incomplete document has no deficiency or corrective action recorded."),
+    c("Every finding has an evidentiary basis", s.facts.length && s.facts.every(function(f){ return !f.draft && (H(f.evidence) || f.cls === "Missing evidence"); }), s.facts.length ? "A finding has no evidence recorded (or is an unreviewed draft)." : "No findings of fact recorded."),
+    c("Every discrepancy was addressed", s.disc.every(function(x){ return !x.draft && (x.resolved === "Yes" || H(x.finding)); }), "A discrepancy is a draft or has neither a resolution nor a finding."),
+    c("Every required investigation was completed", !s.disc.some(function(x){ return x.resolved !== "Yes"; }), "Investigation still has unresolved discrepancies."),
+    c("Every committee responsibility was fulfilled", (s.committee.members || []).length && ERD_DUTIES.every(function(d, i){ return s.committee.duties[i]; }) && s.committee.members.every(function(m){ return H(m.rec) && H(m.reason); }), "Committee review is incomplete."),
+    c("Every conclusion follows the applicable program rules", H(s.det.cls) && H(s.det.reasons) && (!docsOpen.length || ["PENDING","POTENTIALLY ELIGIBLE","WITHDRAWN","REFERRED"].indexOf(s.det.cls) >= 0), "No classification with reasons, or documents are still open for a final classification."),
+    c("Every required approval was obtained", !!s.det.authorized && !s.det.amended, s.det.authorized ? "Changed after authorization -- re-authorize." : "Not yet authorized."),
+    c("Every required notice and appeal provision is included", (H(pc.appeal) || H(s.det.appeal)) && H(s.det.noticeDate) && H(s.det.noticeMethod), "Appeal procedures, notice date or notice method missing.")
+  ];
+}
+
+/* ---------------------------------- determination guards ---------------------------------- */
+/** Returns "" when the classification is supported by the record, otherwise the reason it is not. */
+function guard(s, info, cls, final){
+  var pc = pcfg(cfg(), s.pid), d = s.det, crit = pc.criteria.filter(function(r){ return !r.draft; });
+  if(!H(cls)) return "Choose a classification.";
+  if(!H(d.reasons)) return "Record the reasons for the determination (Section 12).";
+  if(!H(rulesText(s.pid, info).text)) return "This program's rules are not available. The determination is suspended until the governing rules are entered.";
+  var blocking = deficiencies(s, info).filter(function(x){ return x.blocks && x.k !== "notice" && x.k !== "reauth"; });
+  var notMet = crit.filter(function(r){ return (s.crit[r.id] || {}).status === "Does not meet requirement"; });
+  if(cls === "ELIGIBLE"){
+    if(!crit.length) return "No criteria to evaluate.";
+    var bad = crit.filter(function(r){ var st = (s.crit[r.id] || {}).status; return st !== "Meets requirement" && st !== "Not applicable"; });
+    if(bad.length) return "ELIGIBLE needs every criterion to meet its requirement. Not established: " + bad.map(function(r){ return r.name; }).join("; ") + ".";
+    var unv = crit.filter(function(r){ var e = s.crit[r.id] || {}; return e.status === "Meets requirement" && !H(e.verified); });
+    if(unv.length) return "A requirement cannot be satisfied merely because the client claims it. Record the verified evidence for: " + unv.map(function(r){ return r.name; }).join("; ") + ".";
+    if(blocking.length) return "Outstanding deficiencies prevent an ELIGIBLE determination (" + blocking.length + "). See the Deficiency Audit.";
+  }
+  if(cls === "INELIGIBLE" || cls === "DENIED"){
+    if(!notMet.length) return cls + " needs at least one mandatory criterion established as \"Does not meet requirement\" with its finding.";
+    var weak = notMet.filter(function(r){ var e = s.crit[r.id] || {}; return !H(e.finding) || !H(e.analysis); }); if(weak.length) return "Record the analysis and finding for: " + weak.map(function(r){ return r.name; }).join("; ") + ".";
+    var docGaps = s.docs.some(function(x){ return !x.gone && ERD_DOC_OK.indexOf(x.status) < 0; });
+    if(docGaps && pc.cure !== "No" && (!H(d.cureDate) || !H(d.cureDeadline) || d.cureDeadline > today())) return "Documentation is still outstanding and this program requires an opportunity to cure. Record when the client was given the opportunity and a cure deadline that has passed (Determination tab) before " + cls + ".";
+    if(cls === "DENIED" && (!H(pc.appeal) && !H(d.appeal))) return "A denial must include reconsideration and appeal rights from official program documentation.";
+  }
+  if(cls === "CONDITIONALLY APPROVABLE"){
+    if(pc.condAllowed !== "Yes" || !H(pc.condRef)) return "Only allowed when this program expressly permits conditional approval (Program Setup: \"Yes\" with the rule reference).";
+    if(!H(d.conditions)) return "List every required condition.";
+  }
+  if(cls === "WITHDRAWN" && (!H(d.withdrawDate) || !H(d.withdrawMethod))) return "Record the withdrawal date and how the client withdrew.";
+  if(cls === "REFERRED" && !H(d.referTo)) return "Record the program, department or specialized review the case is referred to.";
+  if(final && cls === "DENIED" && !d.proposed) return "Record the proposed determination first.";
+  if(final && d.proposed && d.proposed.cls !== cls) return "The classification differs from the proposed one (" + d.proposed.cls + "). Record the proposed determination again first.";
+  if(final && (cls === "ELIGIBLE" || cls === "DENIED" || cls === "INELIGIBLE" || cls === "CONDITIONALLY APPROVABLE")){
+    var qa = qaChecks(s, info).filter(function(q){ return !q.ok && q.label !== "Every required approval was obtained" && q.label !== "Every required notice and appeal provision is included"; });
+    if(qa.length) return "Quality assurance is not complete: " + qa.map(function(q){ return q.label; }).join("; ") + ".";
+  }
+  return "";
+}
+
+/* ---------------------------------- staff / decision-maker confirmation ---------------------------------- */
+/** Same checks Document Verification uses: the Disaster Case Manager passcode, and for a final
+ *  determination an Active Authorization Code holder whose role is an LTR decision-maker. */
+function confirm(o){
+  if(!stpPass()){ stpPopup({kind:"amber", title:"Staff confirmation is not set up", html:"<p>Determinations are confirmed with the Disaster Case Manager passcode. Set it in Settings &rarr; Case Progress Bypass Passcode.</p><p>Nothing was changed.</p>", buttons:[{label:"Open Settings", cls:"primary", fn:function(){ switchView("settings"); }}, {label:"Close", cls:"ghost", cancel:true}]}); return; }
+  var c = cfg(), info = dvInfo(o.key) || {}, staff0 = c.staff || info.staff || stpWho(), deciders = [];
+  if(o.decision){
+    var d = apcLoad(); d.people.forEach(function(p){ apcStatus(d, p); }); apcSave(d);
+    deciders = d.people.filter(function(p){ return p.status === APC_ST.active && apcIsLtr(d, p.role); });
+    if(!deciders.length){ stpPopup({kind:"amber", title:"No authorized decision-maker is available", html:"<p>A final determination must be made by a participant with an <b>Active</b> Authorization Code whose role is an LTR decision-maker (Authorization Codes tab). None is set up.</p><p>Nothing was changed.</p>", buttons:[{label:"Open Authorization Codes", cls:"primary", fn:function(){ switchView("authcodes"); }}, {label:"Close", cls:"ghost", cancel:true}]}); return; }
+  }
+  var m = document.createElement("div"); m.className = "esg-modal"; m.id = "erdConfirmModal"; m.style.zIndex = "9300";
+  m.innerHTML = '<div class="esg-card" style="max-width:600px;border-top:6px solid #12355B;"><h3 style="margin:0 0 6px;color:#12355B;">' + E(o.title) + '</h3>' +
+    (o.detail ? '<div class="field-note" style="margin-bottom:10px;white-space:pre-wrap;">' + E(o.detail) + '</div>' : '') +
+    (o.decision ? '<fieldset><legend>Authorized decision-maker</legend><div class="row"><div class="field"><label for="erdCfWho">Decision-maker (LTR role, Active code)</label><select id="erdCfWho"><option value="">Select</option>' +
+      deciders.map(function(p){ return '<option value="' + A(p.id) + '">' + E(p.name + " -- " + (p.role || "") + " (" + p.pid + ")") + '</option>'; }).join("") + '</select></div>' +
+      '<div class="field"><label for="erdCfCode">Their authorization code</label><input type="password" id="erdCfCode" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></div></div></fieldset>' : '') +
+    '<div class="row"><div class="field"><label for="erdCfStaff">Staff member recording this</label><input type="text" id="erdCfStaff" value="' + A(staff0) + '"></div>' +
+    '<div class="field"><label for="erdCfPass">Disaster Case Manager passcode</label><input type="password" id="erdCfPass" inputmode="numeric" autocomplete="off"></div></div>' +
+    '<div id="erdCfMsg" class="ail-msg" aria-live="polite"></div><div class="esg-btns" style="margin-top:10px;"><button type="button" class="primary" id="erdCfGo">Confirm</button><button type="button" class="ghost" id="erdCfCancel">Cancel</button></div></div>';
+  document.body.appendChild(m);
+  var q = function(x){ return m.querySelector(x); }, msg = q("#erdCfMsg"), busy = false;
+  var say = function(t, bad){ msg.innerHTML = t; msg.className = "ail-msg " + (bad ? "bad" : "ok"); };
+  q("#erdCfCancel").onclick = function(){ if(!busy) m.remove(); };
+  var go = function(){
+    if(busy) return;
+    var staff = q("#erdCfStaff").value.trim(), pass = q("#erdCfPass").value;
+    if(!staff){ say("Enter the staff member's name.", true); return; }
+    if(!pass){ say("Enter the Disaster Case Manager passcode.", true); return; }
+    var pre = Promise.resolve(null);
+    if(o.decision){
+      var id = q("#erdCfWho").value, code = q("#erdCfCode").value;
+      if(!id){ say("Select the decision-maker.", true); return; }
+      pre = apcCheckPrinted(id, code).then(function(r){
+        if(!r.ok) throw new Error(r.msg || "Code not accepted.");
+        var d2 = apcLoad(); if(r.p.status !== APC_ST.active || !apcIsLtr(d2, r.p.role)) throw new Error("This participant is not an Active LTR decision-maker.");
+        return r.p;
+      });
+    }
+    busy = true; q("#erdCfGo").disabled = true; say("Checking&hellip;");
+    pre.then(function(dec){
+      return stpCheckPass(pass).then(function(pr){
+        if(!pr.ok) throw new Error("Passcode not accepted: " + pr.msg);
+        var c2 = cfg(); c2.staff = staff; cfgSave(c2);
+        var ref = "ERD-" + esRand(6);
+        if(dec){ var d3 = apcLoad(), x = apcFind(d3, dec.id); if(x){ x.lastVerifiedAt = now(); apcLog(d3, x, "Code used for a decision", "Eligibility Review & Determination -- " + o.title + " (" + (info.program || "") + " " + (info.id || "") + ")"); apcSave(d3); } }
+        m.remove();
+        var err = o.run({staff:staff, ref:ref, decider:dec ? {name:dec.name, role:dec.role || "", pid:dec.pid} : null});
+        if(err) stpPopup({kind:"red", title:"Not changed", html:"<p>" + E(err) + "</p>"}); else U.msg = "&#10003; Recorded in the audit trail (" + ref + ").";
+        render();
+      });
+    }).catch(function(e){ busy = false; q("#erdCfGo").disabled = false; q("#erdCfPass").value = ""; say(E(e && e.message ? e.message : e) + " Nothing was changed.", true); });
+  };
+  q("#erdCfGo").onclick = go;
+  q("#erdCfPass").onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); go(); } };
+  setTimeout(function(){ (q("#erdCfWho") || q("#erdCfPass")).focus(); }, 30);
+}
+function propose(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  var why = guard(s, info, s.det.cls, false); if(why){ stpPopup({kind:"amber", title:"Not supported by the record yet", html:"<p>" + E(why) + "</p><p>Nothing was changed.</p>"}); return; }
+  confirm({key:key, title:"Record proposed determination: " + s.det.cls, detail:"This is a recommendation, not an official determination.\n" + ERD_CLASS_DEF[s.det.cls], run:function(t){
+    var s2 = load(key), w = guard(s2, info, s2.det.cls, false); if(w) return w;
+    commit(key, function(x){ x.det.proposed = {cls:x.det.cls, by:t.staff, at:now(), ref:t.ref}; x.det.history.push({at:now(), what:"Proposed " + x.det.cls, by:t.staff, ref:t.ref}); audit(x, "Proposed determination", x.det.cls + " (" + t.ref + ")", t.staff); });
+    return "";
+  }});
+}
+function authorize(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  if(!s.det.proposed){ stpPopup({kind:"amber", title:"Record the proposed determination first", html:"<p>The committee's proposed determination must be recorded before an authorized decision-maker can authorize it.</p>"}); return; }
+  var why = guard(s, info, s.det.cls, true); if(why){ stpPopup({kind:"amber", title:"Cannot be authorized yet", html:"<p>" + E(why) + "</p><p>Nothing was changed.</p>"}); return; }
+  confirm({key:key, decision:true, title:"Authorize determination: " + s.det.cls, detail:ERD_CLASS_DEF[s.det.cls] + "\nOnly an authorized decision-maker may issue the final determination.", run:function(t){
+    var s2 = load(key), w = guard(s2, info, s2.det.cls, true); if(w) return w;
+    if(!t.decider) return "An authorized decision-maker's code is required.";
+    commit(key, function(x){ x.det.authorized = {cls:x.det.cls, decider:t.decider, staff:t.staff, at:now(), ref:t.ref}; x.det.amended = false; x.det.history.push({at:now(), what:"Authorized " + x.det.cls, by:t.decider.name + " (" + t.decider.role + ")", ref:t.ref}); audit(x, "Determination authorized", x.det.cls + " by " + t.decider.name + " (" + t.decider.role + "), recorded by " + t.staff + " (" + t.ref + ")", t.staff); });
+    return "";
+  }});
+}
+
+/* ---------------------------------- AI drafts (recommendations only; never findings, votes or decisions) ---------------------------------- */
+function aiRules(){ return "You assist a disaster case management review. Follow this operating standard exactly:\n\n" + ERD_STANDARD +
+  "\n\nAdditional rules for this tool:\n- Use ONLY the program rules given below for this one program. Never use another program's rules or general disaster-assistance practice.\n- Use ONLY facts present in the record given to you. Never invent facts, documents, verification results, signatures, committee votes or decisions.\n- Never call a document verified unless the record's documentation status says Verified with a verification source.\n- Never state that anyone is eligible, ineligible or denied. You only draft; staff decide.\n- Never output a full Social Security number or identification number."; }
+function snapshot(key){
+  var p = dvParseKey(key), o = null;
+  if(p.kind === "dcm"){ var c = dvDcmCase(p.caseId); if(!c) return ""; o = JSON.parse(JSON.stringify(c));
+    ["uploadedFiles","aiStatus","assistanceCard","assistanceTransactions","reminderLog","committeeDecisionDocs","asstHistory"].forEach(function(k){ delete o[k]; });
+    if(o.primary) o.primary.ssn = o.primary.ssn ? "***-**-" + String(o.primary.ssn).replace(/\D/g, "").slice(-4) : "";
+    (o.household || []).forEach(function(m){ m.ssn = m.ssn ? "***-**-" + String(m.ssn).replace(/\D/g, "").slice(-4) : ""; });
+  } else { var r = dvApxRec(p.pid, p.k); if(!r) return ""; o = apxSnapshot(p.pid, r); delete o.files; delete o.committee; }
+  var t = JSON.stringify(o); return t.length > 60000 ? t.slice(0, 60000) + "...(truncated)" : t;
+}
+function aiBusy(on, what){ U.busy = on ? what : ""; render(); }
+function aiCriteria(pid){
+  var rt = rulesText(pid, null); if(!H(rt.text)){ alert("This program has no rules entered yet."); return; }
+  aiBusy(true, "crit");
+  apxAiCall(aiRules(), [{type:"text", text:"PROGRAM: " + dvProgName(pid) + "\nPROGRAM RULES (the only authority):\n" + rt.text + "\n\nList each distinct eligibility requirement stated in these rules. Quote the rule's own section heading or number if it has one. Do not add any requirement that is not written in the rules. Reply with ONE JSON object only: {\"criteria\":[{\"name\":\"short name\",\"section\":\"section heading/number as written, or empty\",\"standard\":\"the required standard, in the rules' own words\"}]}"}], 4000).then(function(t){
+    var j = apxJson(t), list = j && Array.isArray(j.criteria) ? j.criteria : null; if(!list){ throw new Error("The AI reply could not be read. Nothing was added."); }
+    var c = cfg(), pc = pcfg(c, pid);
+    list.forEach(function(x){ if(!H(x.name)) return; pc.criteria.push({id:uid("r"), name:String(x.name), section:String(x.section || ""), standard:String(x.standard || ""), source:rt.src, version:"", eff:"", draft:true}); });
+    cfgSave(c); U.msg = "&#9998; " + list.length + " requirement(s) drafted from the program rules. Each is a DRAFT until you confirm it and enter its version and effective date.";
+    aiBusy(false);
+  }).catch(function(e){ aiBusy(false); alert(e.message || e); });
+}
+function aiReview(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return; var rt = rulesText(s.pid, info);
+  if(!H(rt.text)){ alert("This program's rules are not available. The AI cannot review without them."); return; }
+  aiBusy(true, "review");
+  var inv = s.docs.map(function(d){ return d.name + " | holder: " + memberName(info, d.member) + " | status: " + (d.status || "not recorded") + (H(d.source) ? " | verified via: " + d.source : ""); }).join("\n");
+  apxAiCall(aiRules(), [{type:"text", text:"PROGRAM: " + info.program + "\nPROGRAM RULES (the only authority):\n" + rt.text + "\n\nCASE/APPLICATION RECORD (JSON):\n" + snapshot(key) + "\n\nDOCUMENTATION INVENTORY:\n" + inv +
+    "\n\nTASK: Draft (1) discrepancies -- information in the record that conflicts with other information in the record -- and (2) findings of fact, each classified by how it is supported. Do not interpret any inconsistency as fraud. Reply with ONE JSON object only:\n{\"discrepancies\":[{\"area\":\"one of: " + ERD_AREAS.join(" / ") + "\",\"conflict\":\"what conflicts\",\"src1\":\"source of first statement\",\"src2\":\"source of second statement\",\"why\":\"why it matters under the program rules\",\"verify\":\"additional verification required\"}],\"findings\":[{\"fact\":\"the fact\",\"evidence\":\"evidence in the record\",\"source\":\"where it is in the record\",\"cls\":\"one of: " + ERD_FACT.join(" / ") + "\",\"concl\":\"resulting factual conclusion, without any eligibility decision\"}]}"}], 6000).then(function(t){
+    var j = apxJson(t); if(!j) throw new Error("The AI reply could not be read. Nothing was added.");
+    var nd = 0, nf = 0;
+    commit(key, function(x){
+      (j.discrepancies || []).forEach(function(d){ if(!H(d.conflict)) return; nd++; x.disc.push({id:uid("x"), area:ERD_AREAS.indexOf(d.area) >= 0 ? d.area : "", conflict:d.conflict, src1:d.src1 || "", src2:d.src2 || "", why:d.why || "", verify:d.verify || "", resolved:"No", finding:"", draft:true}); });
+      (j.findings || []).forEach(function(f){ if(!H(f.fact)) return; nf++; x.facts.push({id:uid("f"), fact:f.fact, evidence:f.evidence || "", source:f.source || "", cls:ERD_FACT.indexOf(f.cls) >= 0 && f.cls !== ERD_FACT[0] ? f.cls : (f.cls === ERD_FACT[0] ? "Unverified information" : ""), req:"", concl:f.concl || "", draft:true}); });
+      audit(x, "AI draft added", nd + " discrepancies, " + nf + " findings (drafts -- not accepted)");
+    });
+    U.msg = "&#9998; AI drafted " + nd + " discrepancies and " + nf + " findings. They are DRAFTS -- review, correct and accept each one. AI drafts are never marked as verified."; U.tab = nd ? "invest" : "facts"; aiBusy(false);
+  }).catch(function(e){ aiBusy(false); alert(e.message || e); });
+}
+function aiWrite(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  if(!H(s.det.cls)){ alert("Choose the classification first. The AI writes the explanation for the classification you chose; it never chooses it."); return; }
+  if((H(s.det.conclusion) || H(s.det.reasons)) && !window.confirm("Replace the Conclusion and Reasons you already have with an AI draft?")) return;
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; });
+  var facts = s.facts.filter(function(f){ return !f.draft; }).map(function(f){ return "- [" + f.cls + "] " + f.fact + (H(f.evidence) ? " (evidence: " + f.evidence + ")" : "") + (H(f.concl) ? " => " + f.concl : ""); }).join("\n");
+  var cr = crit.map(function(r){ var e = s.crit[r.id] || {}; return "- " + r.name + " [" + (r.section || "") + "]: " + (e.status || "not evaluated") + (H(e.finding) ? " -- " + e.finding : ""); }).join("\n");
+  var cm = (s.committee.members || []).map(function(m){ return "- " + m.role + ": " + (m.rec || "no recommendation") + (H(m.reason) ? " -- " + m.reason : ""); }).join("\n");
+  aiBusy(true, "write");
+  apxAiCall(aiRules() + "\n\nWrite in the formal, official register of a FEMA award/determination letter, in the first person as the signing Case Manager (\"I have reviewed...\"). Never refer to \"your case manager\" in the third person. No sentimental or affectionate wording.", [{type:"text", text:"PROGRAM: " + info.program + "\nCLASSIFICATION CHOSEN BY STAFF: " + s.det.cls + " (" + ERD_CLASS_DEF[s.det.cls] + ")\n\nFINDINGS OF FACT:\n" + (facts || "(none)") + "\n\nCRITERIA:\n" + (cr || "(none)") + "\n\nCOMMITTEE:\n" + (cm || "(none)") + "\n\nDraft two parts using only the facts above. Reply with ONE JSON object only: {\"conclusion\":\"how the facts and requirements lead to the classification\",\"reasons\":\"clear reasons connecting evidence, findings and program criteria\"}"}], 3000).then(function(t){
+    var j = apxJson(t); if(!j || !H(j.conclusion)) throw new Error("The AI reply could not be read. Nothing was changed.");
+    commit(key, function(x){ x.det.conclusion = String(j.conclusion); x.det.reasons = String(j.reasons || ""); if(x.det.authorized) x.det.amended = true; audit(x, "AI draft written", "Conclusion and Reasons drafted by AI -- review before use"); });
+    U.msg = "&#9998; AI draft written into Conclusion and Reasons. Review and correct it -- it is your determination, not the AI's."; aiBusy(false);
+  }).catch(function(e){ aiBusy(false); alert(e.message || e); });
+}
+
+/* ---------------------------------- rendering ---------------------------------- */
+function subjects(){ var list = dvAllSubjects(); return U.pid ? list.filter(function(x){ return dvParseKey(x.key).pid === U.pid; }) : list; }
+function render(){
+  var v = $("viewErd"); if(!v) return;
+  var progs = dvPrograms(), top = '<h2 style="margin:0 0 4px;">&#9878; Eligibility Review &amp; Determination</h2><div class="field-note" style="margin-bottom:10px;">Structured, evidence-based case review: client request &rarr; household &rarr; documents &rarr; investigation &rarr; findings of fact &rarr; criteria &rarr; committee &rarr; deficiency audit &rarr; conclusion &rarr; authorized determination &rarr; client notice. Each program is reviewed only under its own rules. A pending case is not a denial; a recommendation is not a final determination.</div>' +
+    (U.msg ? '<div class="erd-msg">' + U.msg + '</div>' : '') +
+    '<div class="row" style="align-items:flex-end;">' + fld("Program", '<select id="erdProg"><option value="">All programs</option>' + progs.map(function(p){ return '<option value="' + A(p[0]) + '"' + (U.pid === p[0] ? ' selected' : '') + '>' + E(p[1]) + '</option>'; }).join("") + '</select>') +
+    '<div class="field" style="position:relative;flex:2 1 260px;"><label for="erdSearch">Find a case or application (type 1+ letters)</label><input type="text" id="erdSearch" autocomplete="off" placeholder="Search: Case ID, Application No. or name" style="width:100%;"><div id="erdSugg" class="erd-sugg" style="display:none;"></div></div>' +
+    '<div class="field" style="flex:0 0 auto;">' + btn("setup", "&#9881; Program Setup", U.setup ? "primary" : "") + '</div><div class="field" style="flex:0 0 auto;">' + btn("standard", "Operating Standard", "ghost") + '</div></div>';
+  if(U.setup){ v.innerHTML = top + renderSetup(); U.msg = ""; return; }
+  var s = U.key ? ensure(U.key) : null, info = U.key ? dvInfo(U.key) : null;
+  if(!s || !info){ U.key = ""; v.innerHTML = top + renderList(); U.msg = ""; return; }
+  var df = deficiencies(s, info), blk = df.filter(function(d){ return d.blocks; }).length, d = s.det;
+  var st = d.authorized ? (d.amended ? chip("RE-AUTHORIZATION REQUIRED", "bad") : chip("AUTHORIZED: " + d.authorized.cls, d.authorized.cls === "ELIGIBLE" ? "ok" : "info")) : d.proposed ? chip("PROPOSED: " + d.proposed.cls + " -- NOT YET AUTHORIZED", "warn") : chip("NO DETERMINATION", "warn");
+  var rt = rulesText(s.pid, info);
+  var html = top + '<div class="erd-banner">Currently Working On: ' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + (H(info.name) ? ' &middot; ' + E(info.name) : '') + ' &nbsp; ' + st + ' ' + (blk ? chip(blk + " BLOCKING DEFICIENC" + (blk === 1 ? "Y" : "IES"), "bad") : chip("NO BLOCKING DEFICIENCIES", "ok")) + ' ' + btn("close", "Close", "ghost", null, ' style="float:right;padding:3px 10px;"') + '</div>' +
+    (H(rt.text) ? '<div class="field-note" style="margin:-6px 0 10px;">Governing authority for this review: <b>' + E(rt.src) + '</b> (' + E(info.program) + ' only).</div>' : '<div class="erd-lock"><b>Determination suspended:</b> ' + E(info.program) + ' has no rules entered. ' + (s.pid === "dcm" ? "Enter them in Settings &gt; Governing Rules / Eligibility Criteria." : "Enter them in that program's Rules &amp; Guidelines tab.") + '</div>') +
+    '<div class="erd-tabs">' + ERD_TABS.map(function(t){ return '<button type="button" data-erd-act="tab" data-arg="' + t[0] + '" class="' + (U.tab === t[0] ? 'active' : '') + '">' + t[1] + (t[0] === "defic" && blk ? ' <b style="color:#B42318;">(' + blk + ')</b>' : '') + '</button>'; }).join("") + '</div>';
+  var body = {request:tRequest, household:tHousehold, docs:tDocs, invest:tInvest, facts:tFacts, criteria:tCriteria, committee:tCommittee, defic:tDefic, det:tDet, qa:tQa, letter:tLetter, audit:tAudit}[U.tab] || tRequest;
+  v.innerHTML = html + '<div class="erd-body">' + body(s, info, df) + '</div>';
+  U.msg = "";
+}
+function renderList(){
+  var list = subjects();
+  return '<div class="field-note" style="padding:8px 0 4px;">Find a case or application above to begin its review. Reviews already started:</div>' +
+    '<table class="erd-t"><thead><tr><th>Program</th><th>Case / Application</th><th>Applicant</th><th>Determination</th><th></th></tr></thead><tbody>' +
+    (list.map(function(x){ var s = load(x.key); if(!s) return ""; var d = s.det; return '<tr><td>' + E(x.program) + '</td><td>' + E(x.id) + '</td><td>' + E(x.name) + '</td><td>' + (d.authorized ? "AUTHORIZED: " + E(d.authorized.cls) + (d.amended ? " (re-authorization required)" : "") : d.proposed ? "PROPOSED: " + E(d.proposed.cls) : "In review") + '</td><td>' + btn("open", "Open", "ghost", x.key) + '</td></tr>'; }).join("") || '') +
+    '</tbody></table>' + (list.some(function(x){ return load(x.key); }) ? '' : '<div class="field-note">None yet.</div>');
+}
+function refBox(title, lines){ var l = lines.filter(function(x){ return H(x[1]); }); return l.length ? '<div class="erd-ref"><b>' + E(title) + '</b> (read only, from the record)' + l.map(function(x){ return '<div><span class="erd-k">' + E(x[0]) + ':</span> ' + E(String(x[1]).slice(0, 1200)) + '</div>'; }).join("") + '</div>' : ''; }
+function recordRef(key){
+  var p = dvParseKey(key), L = [];
+  if(p.kind === "dcm"){ var c = dvDcmCase(p.caseId) || {}, cr = c.committeeReview || {};
+    L.push(["Disaster", [c.disasterName, c.disasterDate ? mdy(c.disasterDate) : ""].filter(H).join(" -- ")], ["Assistance requested (Committee Review)", cr.assistanceRequested], ["Amount requested", cr.amountRequested], ["Living conditions", (c.damage || {}).livingConditions], ["Damage assessment", (c.damage || {}).damageAssessment]);
+    (c.clientStatements || []).slice(-3).forEach(function(x){ L.push(["Client statement " + mdy(x.date), x.clientStatement]); });
+  } else { var r = dvApxRec(p.pid, p.k) || {};
+    Object.keys(r.prog || {}).forEach(function(k){ var v = r.prog[k]; if(typeof v === "string" && H(v)) L.push([k, v]); });
+    if(H(r.notes)) L.push(["Notes", r.notes]); }
+  return L;
+}
+function tRequest(s, info){
+  return '<div class="field-note">Document what the client is requesting, in the client\'s own terms, before any eligibility finding. Do not change, reinterpret or exaggerate the request.</div>' +
+    refBox("What the record already says", recordRef(s.key)) + '<div class="row">' + ERD_REQ_FIELDS.map(function(f){ return fld(E(f[1]), ta("request." + f[0], s.request[f[0]], 55), true); }).join("") + '</div>';
+}
+function tHousehold(s, info){
+  return '<div class="field-note">Every household member is accounted for individually. One member\'s eligibility never establishes another\'s. A missing document of any member is a case deficiency.</div>' +
+    people(info).map(function(p, i){ var m = s.members[p.k] || {}, im = m.impact || {}, docs = s.docs.filter(function(d){ return d.member === p.k && !d.gone; });
+      var dsum = docs.length ? docs.map(function(d){ return E(d.name) + ": " + (d.status ? E(d.status) : "<i>no status</i>"); }).join("<br>") : "<i>No documents tracked for this person.</i>";
+      return '<fieldset><legend>' + (i + 1) + '. ' + E(p.name) + ' &mdash; ' + E(p.rel) + (H(p.dob) ? ' &middot; DOB ' + mdy(p.dob) + ' (age ' + E(calcAge(p.dob)) + ')' : '') + '</legend><div class="row">' +
+        fld("Household status under program definitions", sel('data-erd-f="members.' + A(p.k) + '.status"', ERD_HH_ST, m.status)) +
+        fld("Relevant eligibility factors", ta("members." + p.k + ".factors", m.factors, 45)) + fld("Conflicting information", ta("members." + p.k + ".conflicts", m.conflicts, 45)) + fld("Individual findings", ta("members." + p.k + ".finding", m.finding, 45)) + '</div>' +
+        '<div class="erd-sub"><b>Documentation for this person:</b><br>' + dsum + '</div>' +
+        '<div class="erd-sub"><b>An outstanding deficiency for this person affects:</b> ' + ERD_IMPACT.map(function(x){ return '<label class="erd-ck"><input type="checkbox" data-erd-f="members.' + A(p.k) + '.impact.' + x[0] + '"' + (im[x[0]] ? ' checked' : '') + '> ' + E(x[1]) + '</label>'; }).join("") + '</div></fieldset>'; }).join("");
+}
+function tDocs(s, info){
+  var ppl = people(info);
+  return '<div class="field-note">An upload or submission does not establish that a document is accurate or verified. &ldquo;Verified&rdquo; needs the verification source and date; &ldquo;Not applicable&rdquo; needs a justification. Missing is never treated as received.</div>' +
+    s.docs.map(function(d, i){ var dv = d.src === "checklist" ? dvStatusFor(s.key, d.req) : "", ex = (info.checklist.filter(function(c){ return c.label === d.req; })[0] || {}).existing || "";
+      return '<div class="erd-card' + (d.gone ? ' erd-gone' : '') + '"><div class="erd-card-h"><b>' + (i + 1) + '. ' + E(d.name) + '</b> ' + (d.status ? chip(d.status, ERD_DOC_OK.indexOf(d.status) >= 0 ? "ok" : (d.status === "Missing" || d.status === "Invalid" || d.status === "Expired" || d.status === "Conflicting" ? "bad" : "warn")) : chip("NO STATUS", "bad")) + (d.gone ? ' ' + chip("NO LONGER ON THE PROGRAM CHECKLIST", "warn") : '') + (d.src !== "checklist" ? ' ' + btn("docdel", "Remove", "ghost danger", d.id, ' style="padding:2px 8px;"') : '') + '</div>' +
+        ((ex || dv) ? '<div class="erd-sub">' + (ex ? 'Intake checklist: ' + E(ex) : '') + (dv ? (ex ? ' &middot; ' : '') + 'Document Verification tab: <b>' + E(dv) + '</b>' : '') + '</div>' : '') +
+        '<div class="row">' + (d.src !== "checklist" ? fld("Document name", inp("docs." + i + ".name", d.name)) + fld("Applicable requirement", inp("docs." + i + ".req", d.req)) : '') +
+        fld("Household member", '<select data-erd-f="docs.' + i + '.member">' + ppl.map(function(p){ return '<option value="' + A(p.k) + '"' + (d.member === p.k ? ' selected' : '') + '>' + E(p.name + " (" + p.rel + ")") + '</option>'; }).join("") + '</select>') +
+        fld("Received?", sel('data-erd-f="docs.' + i + '.received"', ERD_YNU, d.received)) + fld("Date received", inp("docs." + i + ".dateRec", d.dateRec, "date")) + fld("Complete?", sel('data-erd-f="docs.' + i + '.complete"', ERD_YNU, d.complete)) +
+        fld("Independent verification required?", sel('data-erd-f="docs.' + i + '.authReq"', ERD_YNU, d.authReq)) + fld("Verification source", inp("docs." + i + ".source", d.source)) + fld("Verification date", inp("docs." + i + ".verDate", d.verDate, "date")) +
+        fld("Status", sel('data-erd-f="docs.' + i + '.status"', ERD_DOC_ST, d.status)) + (d.status === "Not applicable" ? fld("Justification (required)", inp("docs." + i + ".naWhy", d.naWhy)) : '') + '</div><div class="row">' +
+        fld("Discrepancies", ta("docs." + i + ".discrep", d.discrep, 40)) + fld("Deficiencies", ta("docs." + i + ".defic", d.defic, 40)) + fld("Corrective action required", ta("docs." + i + ".action", d.action, 40)) + '</div></div>'; }).join("") +
+    '<div style="margin-top:8px;">' + btn("docadd", "&#10133; Add a document (e.g. for a household member)") + '</div>';
+}
+function tInvest(s){
+  return '<div class="field-note">For every discrepancy: what conflicts, the source of each statement, why it matters, the verification required, and whether it is resolved. An inconsistency is never treated as fraud or misrepresentation without sufficient evidence and the program\'s own procedural determination.</div>' +
+    '<div style="margin:6px 0 10px;">' + btn("aireview", U.busy === "review" ? "AI is reading the record&hellip;" : "&#10024; AI: Draft discrepancies &amp; findings", "ai-feature", null, U.busy ? " disabled" : "") + ' <span class="field-note">Drafts only &mdash; you review and accept each one.</span></div>' +
+    s.disc.map(function(x, i){ return '<div class="erd-card' + (x.draft ? ' erd-draft' : '') + '"><div class="erd-card-h"><b>Discrepancy ' + (i + 1) + '</b> ' + (x.draft ? chip("AI DRAFT -- NOT ACCEPTED", "warn") + ' ' + btn("accept", "Accept", "primary", "disc:" + x.id, ' style="padding:2px 10px;"') : chip(x.resolved === "Yes" ? "RESOLVED" : "UNRESOLVED", x.resolved === "Yes" ? "ok" : "bad")) + ' ' + btn("rm", "Remove", "ghost danger", "disc:" + x.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
+      fld("Area examined", sel('data-erd-f="disc.' + i + '.area"', ERD_AREAS, x.area)) + fld("Source of first statement/document", inp("disc." + i + ".src1", x.src1)) + fld("Source of second statement/document", inp("disc." + i + ".src2", x.src2)) + fld("Resolved?", sel('data-erd-f="disc.' + i + '.resolved"', ["Yes","No"], x.resolved)) + '</div><div class="row">' +
+      fld("Conflicting information", ta("disc." + i + ".conflict", x.conflict, 45)) + fld("Why it matters", ta("disc." + i + ".why", x.why, 45)) + fld("Additional verification required", ta("disc." + i + ".verify", x.verify, 45)) + fld("Resulting finding", ta("disc." + i + ".finding", x.finding, 45)) + '</div></div>'; }).join("") +
+    btn("discadd", "&#10133; Add discrepancy");
+}
+function tFacts(s){
+  var crit = pcfg(cfg(), s.pid).criteria.filter(function(r){ return !r.draft; }).map(function(r){ return r.name; });
+  return '<div class="field-note">Each finding states the fact, its evidence and source, how it is supported, the requirement it bears on, and the factual conclusion. Allegations and assumptions are never presented as established facts.</div>' +
+    s.facts.map(function(f, i){ return '<div class="erd-card' + (f.draft ? ' erd-draft' : '') + '"><div class="erd-card-h"><b>Finding ' + (i + 1) + '</b> ' + (f.cls ? chip(f.cls, f.cls === ERD_FACT[0] ? "ok" : (f.cls === "Conflicting evidence" || f.cls === "Missing evidence" ? "bad" : "warn")) : '') + (f.draft ? ' ' + chip("AI DRAFT -- NOT ACCEPTED", "warn") + ' ' + btn("accept", "Accept", "primary", "facts:" + f.id, ' style="padding:2px 10px;"') : '') + ' ' + btn("rm", "Remove", "ghost danger", "facts:" + f.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
+      fld("Relevant fact", ta("facts." + i + ".fact", f.fact, 40)) + fld("Evidence supporting it", ta("facts." + i + ".evidence", f.evidence, 40)) + fld("Source of the evidence", inp("facts." + i + ".source", f.source)) + '</div><div class="row">' +
+      fld("Classification", sel('data-erd-f="facts.' + i + '.cls"', ERD_FACT, f.cls)) + fld("Applicable program requirement", sel('data-erd-f="facts.' + i + '.req"', crit, f.req)) + fld("Resulting factual conclusion", ta("facts." + i + ".concl", f.concl, 40)) + '</div></div>'; }).join("") +
+    btn("factadd", "&#10133; Add finding of fact");
+}
+function tCriteria(s, info){
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; });
+  if(!crit.length) return '<div class="erd-lock">No confirmed requirements for ' + E(info.program) + '. Add them in &#9881; Program Setup (from the official program documentation).</div>';
+  return '<div class="field-note">Every applicable requirement is evaluated individually. A requirement cannot be classified as met merely because the client claims to meet it &mdash; &ldquo;Meets requirement&rdquo; needs the verified evidence.</div>' +
+    crit.map(function(r, i){ var e = s.crit[r.id] || {};
+      return '<div class="erd-card"><div class="erd-card-h"><b>' + (i + 1) + '. ' + E(r.name) + '</b> ' + (e.status ? chip(e.status, e.status === "Meets requirement" ? "ok" : (e.status === "Does not meet requirement" ? "bad" : "warn")) : chip("NOT EVALUATED", "bad")) + '</div>' +
+        '<div class="erd-sub">Policy reference: ' + E([r.source, r.section, r.version ? "version " + r.version : "", r.eff ? "effective " + mdy(r.eff) : ""].filter(H).join(" -- ") || "not recorded") + '<br>Required standard: ' + E(r.standard || "not recorded") + '</div><div class="row">' +
+        fld("Evidence submitted", ta("crit." + r.id + ".submitted", e.submitted, 40)) + fld("Evidence verified", ta("crit." + r.id + ".verified", e.verified, 40)) + fld("Analysis", ta("crit." + r.id + ".analysis", e.analysis, 40)) + '</div><div class="row">' +
+        fld("Finding", ta("crit." + r.id + ".finding", e.finding, 40)) + fld("Compliance status", sel('data-erd-f="crit.' + A(r.id) + '.status"', ERD_COMPLY, e.status)) + fld("Outstanding action", ta("crit." + r.id + ".action", e.action, 40)) + '</div></div>'; }).join("");
+}
+function tCommittee(s, info){
+  var ex = "", p = dvParseKey(s.key);
+  try{ if(p.kind === "dcm"){ var c = dvDcmCase(p.caseId) || {}, cr = c.committeeReview || {}; ex = [["Outcome", cr.outcome], ["Decision date", mdy(cr.decisionDate)], ["Reviewers", cr.reviewers], ["Conditions", cr.conditions]].filter(function(x){ return H(x[1]); }).map(function(x){ return E(x[0]) + ": " + E(x[1]); }).join(" &middot; "); }
+    else { var r = dvApxRec(p.pid, p.k) || {}, cm = r.committee || {}; ex = Object.keys(cm).filter(function(k){ return typeof cm[k] === "string" && H(cm[k]); }).map(function(k){ return E(k) + ": " + E(cm[k]); }).join(" &middot; "); } }catch(e){}
+  var cm2 = s.committee;
+  return '<div class="field-note">Each reviewer\'s recommendation is recorded with its reasoning and the evidence relied on. Consensus is never manufactured; disagreement is documented. A committee recommendation is not an official determination.</div>' +
+    (ex ? '<div class="erd-ref"><b>Committee Review tab already shows</b> (read only): ' + ex + '</div>' : '') +
+    (cm2.members || []).map(function(m, i){ return '<div class="erd-card"><div class="erd-card-h"><b>Reviewer ' + (i + 1) + '</b> ' + (m.rec ? chip("RECOMMENDS: " + m.rec, "info") : chip("NO RECOMMENDATION", "warn")) + ' ' + btn("rm", "Remove", "ghost danger", "cm:" + m.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
+      fld("Role", sel('data-erd-f="committee.members.' + i + '.role"', ERD_ROLES, m.role)) + fld("Name", inp("committee.members." + i + ".name", m.name)) + fld("Defined responsibility", inp("committee.members." + i + ".resp", m.resp)) + fld("Recommendation", sel('data-erd-f="committee.members.' + i + '.rec"', ERD_CLASS, m.rec)) + fld("Date", inp("committee.members." + i + ".date", m.date, "date")) + '</div><div class="row">' +
+      fld("Reasoning", ta("committee.members." + i + ".reason", m.reason, 45)) + fld("Supporting evidence relied on", ta("committee.members." + i + ".evidence", m.evidence, 45)) + '</div></div>'; }).join("") +
+    btn("cmadd", "&#10133; Add reviewer") +
+    '<fieldset style="margin-top:12px;"><legend>Committee responsibilities</legend>' + ERD_DUTIES.map(function(d, i){ return '<label class="erd-ck" style="display:block;"><input type="checkbox" data-erd-f="committee.duties.' + i + '"' + (cm2.duties[i] ? ' checked' : '') + '> ' + (i + 1) + '. ' + E(d) + '</label>'; }).join("") + '</fieldset>' +
+    '<div class="row">' + fld("Unresolved questions", ta("committee.questions", cm2.questions, 55)) + fld("Disagreements (who, on what, why)", ta("committee.disagree", cm2.disagree, 55)) + '</div>';
+}
+function tDefic(s, info, df){
+  var tbl = '<table class="erd-t"><thead><tr><th>What is missing</th><th>Concerns</th><th>Requirement</th><th>Why it matters</th><th>What must be obtained / resolved</th><th>Next action by</th><th>Prevents final determination?</th></tr></thead><tbody>' +
+    (df.length ? df.map(function(d){ var n = s.defic.notes[d.k] || {}; return '<tr><td>' + E(d.what) + '</td><td>' + E(d.who) + '</td><td>' + E(d.req) + '</td><td>' + E(d.why) + '</td><td>' + E(d.need) + '</td><td><input type="text" data-erd-f="defic.notes.' + A(d.k) + '.resp" value="' + A(n.resp || d.resp) + '"></td><td>' + (d.blocks ? '<b style="color:#B42318;">Yes</b>' : 'No') + '</td></tr>'; }).join("") : '<tr><td colspan="7">No deficiencies found.</td></tr>') + '</tbody></table>';
+  return '<div class="field-note">Built automatically from the review record every time it opens; nothing is silently omitted. Add anything else below.</div>' + tbl +
+    '<h3 style="margin:14px 0 6px;">Other deficiencies (entered by staff)</h3>' + (s.defic.manual || []).map(function(m, i){ return '<div class="erd-card"><div class="erd-card-h"><b>Deficiency ' + (i + 1) + '</b> ' + btn("rm", "Remove", "ghost danger", "md:" + m.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
+      fld("What is missing", inp("defic.manual." + i + ".what", m.what)) + fld("Who/what it concerns", inp("defic.manual." + i + ".who", m.who)) + fld("Program requirement", inp("defic.manual." + i + ".req", m.req)) + fld("Responsible for next action", inp("defic.manual." + i + ".resp", m.resp)) + '</div><div class="row">' +
+      fld("Why it matters", ta("defic.manual." + i + ".why", m.why, 40)) + fld("What must be obtained or resolved", ta("defic.manual." + i + ".need", m.need, 40)) + fld("Prevents a final determination?", sel('data-erd-f="defic.manual.' + i + '.blocks"', ["Yes","No"], m.blocks || "Yes")) + fld("Resolved?", sel('data-erd-f="defic.manual.' + i + '.resolved"', ["Yes","No"], m.resolved || "No")) + '</div></div>'; }).join("") + btn("mdadd", "&#10133; Add deficiency");
+}
+function tDet(s, info){
+  var d = s.det, pc = pcfg(cfg(), s.pid), g = H(d.cls) ? guard(s, info, d.cls, false) : "";
+  return '<div class="field-note">Classifications are never interchangeable. ' + (d.cls ? '<b>' + E(d.cls) + ':</b> ' + E(ERD_CLASS_DEF[d.cls]) : '') + '</div><div class="row">' +
+    fld("Classification", sel('data-erd-f="det.cls"', ERD_CLASS, d.cls)) +
+    (d.cls === "CONDITIONALLY APPROVABLE" ? fld("Required conditions (each one)", ta("det.conditions", d.conditions, 50)) : '') +
+    (d.cls === "WITHDRAWN" ? fld("Withdrawal date", inp("det.withdrawDate", d.withdrawDate, "date")) + fld("How the client withdrew", inp("det.withdrawMethod", d.withdrawMethod)) : '') +
+    (d.cls === "REFERRED" ? fld("Referred to (program / department / review)", inp("det.referTo", d.referTo)) : '') + '</div>' +
+    (pc.cure !== "No" ? '<div class="row">' + fld("Opportunity to cure given to client on", inp("det.cureDate", d.cureDate, "date")) + fld("Cure deadline", inp("det.cureDeadline", d.cureDeadline, "date")) + '</div>' : '') +
+    '<div style="margin:4px 0 8px;">' + btn("aiwrite", U.busy === "write" ? "AI is writing&hellip;" : "&#10024; AI: Draft Conclusion &amp; Reasons", "ai-feature", null, U.busy ? " disabled" : "") + '</div><div class="row">' +
+    fld("Conclusion (how the facts and requirements lead to the outcome)", ta("det.conclusion", d.conclusion, 90), true) + fld("Reasons for the determination", ta("det.reasons", d.reasons, 90), true) +
+    fld("Required corrective actions (documents, verification, deadlines, responsible parties)", ta("det.corrective", d.corrective, 70), true) +
+    fld("Reconsideration &amp; appeal rights (leave blank to use Program Setup)", ta("det.appeal", d.appeal, 50), true) + '</div><div class="row">' +
+    fld("Notice issued on", inp("det.noticeDate", d.noticeDate, "date")) + fld("Notice method", sel('data-erd-f="det.noticeMethod"', ERD_NOTICE, d.noticeMethod)) + '</div>' +
+    (g ? '<div class="erd-lock"><b>Not yet supported by the record:</b> ' + E(g) + '</div>' : (d.cls ? '<div class="erd-msg">The record supports recording this as a proposed determination.</div>' : '')) +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' + btn("propose", "Record Proposed Determination (staff passcode)", "primary") + btn("authorize", "Authorize Final Determination (decision-maker code)", "") + '</div>' +
+    '<h3 style="margin:14px 0 6px;">Determination history</h3>' + (d.history.length ? '<table class="erd-t"><tbody>' + d.history.slice().reverse().map(function(h){ return '<tr><td>' + when(h.at) + '</td><td>' + E(h.what) + '</td><td>' + E(h.by) + '</td><td>' + E(h.ref) + '</td></tr>'; }).join("") + '</tbody></table>' : '<div class="field-note">None yet.</div>');
+}
+function tQa(s, info){
+  var q = qaChecks(s, info);
+  return '<div class="field-note">Final independent compliance review before a determination is released. If any item is not met, the case is not represented as fully reviewed or approved.</div>' +
+    '<table class="erd-t"><tbody>' + q.map(function(x){ return '<tr><td style="width:28px;font-size:16px;">' + (x.ok ? '<span style="color:#1E7B34;">&#10003;</span>' : '<span style="color:#B42318;">&#10007;</span>') + '</td><td><b>' + E(x.label) + '</b>' + (x.ok ? '' : '<div class="erd-sub">' + E(x.why) + '</div>') + '</td></tr>'; }).join("") + '</tbody></table>' +
+    '<div class="row" style="margin-top:10px;">' + fld("Quality assurance reviewer", inp("qa.reviewer", s.qa.reviewer)) + fld("Review date", inp("qa.date", s.qa.date, "date")) + fld("QA notes", ta("qa.notes", s.qa.notes, 45)) + '</div>';
+}
+function tLetter(s){
+  return '<div class="field-note">The Determination Letter follows the required 15-section order. Until the determination is authorized it prints marked &ldquo;PROPOSED &mdash; NOT AN OFFICIAL DETERMINATION&rdquo;. Signature lines are left blank for the officials to sign &mdash; signatures are never created.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + btn("printletter", "&#128438; Print Determination Letter", "primary") + btn("printcommittee", "&#128438; Print Committee Packet (no names)") + btn("printrecord", "&#128438; Print Full Review Record (internal)") + '</div>';
+}
+function tAudit(s){ return '<table class="erd-t"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Detail</th></tr></thead><tbody>' + (s.audit.length ? s.audit.slice().reverse().map(function(a){ return '<tr><td>' + when(a.at) + '</td><td>' + E(a.by) + '</td><td>' + E(a.action) + '</td><td>' + E(a.detail) + '</td></tr>'; }).join("") : '<tr><td colspan="4">Nothing yet.</td></tr>') + '</tbody></table>'; }
+function renderSetup(){
+  var pid = U.setupPid || "dcm", c = cfg(), pc = pcfg(c, pid), rt = rulesText(pid, null), progs = dvPrograms();
+  return '<div class="erd-banner">Program Setup &mdash; Requirements &amp; Compliance Repository ' + btn("setup", "Close", "ghost", null, ' style="float:right;padding:3px 10px;"') + '</div>' +
+    '<div class="row">' + fld("Program", '<select id="erdSetupProg">' + progs.map(function(p){ return '<option value="' + A(p[0]) + '"' + (pid === p[0] ? ' selected' : '') + '>' + E(p[1]) + '</option>'; }).join("") + '</select>') + '</div>' +
+    '<div class="field-note">Everything here belongs to <b>' + E(dvProgName(pid)) + '</b> only and is never used for any other program. Requirements must come from the official program documentation; each needs its source, section, version and effective date.</div>' +
+    (H(rt.text) ? '<details class="erd-ref"><summary><b>This program\'s rules</b> (' + E(rt.src) + ', read only)</summary><div style="white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:6px;">' + E(rt.text) + '</div></details>' : '<div class="erd-lock">No rules entered for this program yet.</div>') +
+    '<div style="margin:8px 0;">' + btn("aicrit", U.busy === "crit" ? "AI is reading the rules&hellip;" : "&#10024; AI: Draft requirements from this program's rules", "ai-feature", null, U.busy || !H(rt.text) ? " disabled" : "") + '</div>' +
+    pc.criteria.map(function(r, i){ return '<div class="erd-card' + (r.draft ? ' erd-draft' : '') + '"><div class="erd-card-h"><b>Requirement ' + (i + 1) + '</b> ' + (r.draft ? chip("DRAFT -- NOT CONFIRMED", "warn") + ' ' + btn("rconfirm", "Confirm", "primary", r.id, ' style="padding:2px 10px;"') : chip("CONFIRMED", "ok")) + ' ' + btn("rdel", "Remove", "ghost danger", r.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
+      fld("Criterion", '<input type="text" data-erd-c="' + i + '.name" value="' + A(r.name) + '">') + fld("Source document", '<input type="text" data-erd-c="' + i + '.source" value="' + A(r.source) + '">') + fld("Section", '<input type="text" data-erd-c="' + i + '.section" value="' + A(r.section) + '">') +
+      fld("Version", '<input type="text" data-erd-c="' + i + '.version" value="' + A(r.version) + '">') + fld("Effective date", '<input type="date" data-erd-c="' + i + '.eff" value="' + A(r.eff) + '">') + '</div><div class="row">' + fld("Required standard", '<textarea data-erd-c="' + i + '.standard" style="min-height:40px;">' + E(r.standard) + '</textarea>', true) + '</div></div>'; }).join("") +
+    btn("radd", "&#10133; Add requirement") +
+    '<fieldset style="margin-top:12px;"><legend>Procedures from official program documentation</legend><div class="row">' +
+    fld("Conditional approval permitted?", '<select data-erd-p="condAllowed">' + ["Not stated in program rules","Yes","No"].map(function(o){ return '<option' + (pc.condAllowed === o ? ' selected' : '') + '>' + o + '</option>'; }).join("") + '</select>') + fld("Rule reference for conditional approval", '<input type="text" data-erd-p="condRef" value="' + A(pc.condRef) + '">') +
+    fld("Opportunity to cure required before an adverse decision?", '<select data-erd-p="cure">' + ["Yes","No"].map(function(o){ return '<option' + (pc.cure === o ? ' selected' : '') + '>' + o + '</option>'; }).join("") + '</select>') + fld("Rule reference for cure", '<input type="text" data-erd-p="cureRef" value="' + A(pc.cureRef) + '">') +
+    fld("Approval / denial authority", '<input type="text" data-erd-p="authority" value="' + A(pc.authority) + '">') + '</div><div class="row">' +
+    fld("Reconsideration &amp; appeal procedures (deadlines, how to submit)", '<textarea data-erd-p="appeal" style="min-height:70px;">' + E(pc.appeal) + '</textarea>', true) + fld("Appeal contact information", '<textarea data-erd-p="appealContact" style="min-height:40px;">' + E(pc.appealContact) + '</textarea>', true) + fld("Required forms and notices", '<textarea data-erd-p="noticeReq" style="min-height:40px;">' + E(pc.noticeReq) + '</textarea>', true) + '</div></fieldset>';
+}
+function standardModal(){
+  var m = document.createElement("div"); m.className = "esg-modal"; m.style.zIndex = "9300";
+  m.innerHTML = '<div class="esg-card" style="max-width:760px;"><h3 style="margin:0 0 6px;color:#12355B;">Operating Standard for this tab</h3><div style="white-space:pre-wrap;max-height:65vh;overflow:auto;font-size:13px;border:1px solid #D8E0E8;padding:10px;">' + E(ERD_STANDARD) + '</div><div class="esg-btns" style="margin-top:10px;"><button type="button" class="primary">Close</button></div></div>';
+  document.body.appendChild(m); m.querySelector("button").onclick = function(){ m.remove(); };
+}
+
+/* ---------------------------------- printing ---------------------------------- */
+function recipient(key, info){
+  var p = dvParseKey(key);
+  if(p.kind === "apx"){ var r = dvApxRec(p.pid, p.k) || {}, a = r.a || {}; return {lines:apxMailBlock(r), salute:(apxTitle(a) && apxLastName(a.name) ? apxTitle(a) + " " + apxProper(apxLastName(a.name)) : apxProper(a.name || "Applicant"))}; }
+  var c = dvDcmCase(p.caseId) || {}, pr = c.primary || {}, g = String(pr.gender || "").toLowerCase(), t = "";
+  if(/^(m|male|man)$/.test(g)) t = "Mr."; else if(/^(f|female|woman)$/.test(g)){ var sp = (c.household || []).some(function(m){ return /^(husband|wife|spouse)$/i.test(effectiveRelationship(m) || ""); }); t = pr.maritalStatus === "Married" || sp ? "Mrs." : (pr.maritalStatus === "Single / Never Married" ? "Miss" : "Ms."); }
+  var n = nameTitleCase(pr.fullName || ""), ad = printAddrForLetter(c.addrCur) || printAddrForLetter(c.addrPre), lines = [(t ? t + " " : "") + n];
+  if(ad){ [ad.line1, ad.line2, ad.line3].forEach(function(x){ if(H(x)) lines.push(x); }); }
+  var last = n.split(/\s+/).filter(Boolean).pop() || "";
+  return {lines:lines.filter(H), salute:t && last ? t + " " + last : (n || "Client")};
+}
+function tblP(head, rows){ return '<table class="fema-table" style="width:100%;border-collapse:collapse;font-size:10.5pt;"><thead><tr>' + head.map(function(h){ return '<th style="border:1px solid #888;padding:3px 5px;text-align:left;background:#EEE;">' + E(h) + '</th>'; }).join("") + '</tr></thead><tbody>' + (rows.length ? rows.map(function(r){ return '<tr>' + r.map(function(c){ return '<td style="border:1px solid #888;padding:3px 5px;vertical-align:top;">' + E(c) + '</td>'; }).join("") + '</tr>'; }).join("") : '<tr><td colspan="' + head.length + '" style="border:1px solid #888;padding:3px 5px;">None.</td></tr>') + '</tbody></table>'; }
+function para(t){ return H(t) ? '<div style="white-space:pre-wrap;">' + E(t) + '</div>' : '<div><i>Not recorded.</i></div>'; }
+function sec(n, t, b){ return apxFemaSec(n, t, b); }
+function letterSections(s, info, anon){
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; }), d = s.det, df = deficiencies(s, info), ppl = people(info);
+  var who = function(p){ return anon ? (p.primary ? "Applicant" : (p.rel || "Household member")) + (H(p.dob) ? ", age " + words(calcAge(p.dob)) + " (" + calcAge(p.dob) + ")" + (+calcAge(p.dob) < 18 ? " -- " + ageCat(p.dob) : "") : "") : p.name + " (" + p.rel + ")"; };
+  var mname = function(k){ var p = ppl.filter(function(x){ return x.k === k; })[0]; return p ? who(p) : ""; };
+  var out = [];
+  out.push(sec(1, "Case Identification", tblP(["Item", "Detail"], [[info.idLabel, info.id], ["Program", info.program]].concat(anon ? [] : [["Client", info.name]]).concat([["Application date", mdy(info.intake)], ["Determination date", d.authorized ? mdy(d.authorized.at.slice(0, 10)) : "Not yet determined"]]))));
+  out.push(sec(2, "Client Request and Reported Needs", ERD_REQ_FIELDS.filter(function(f){ return H(s.request[f[0]]); }).map(function(f){ return '<div><b>' + E(f[1]) + ':</b> ' + E(s.request[f[0]]) + '</div>'; }).join("") || para("")));
+  out.push(sec(3, "Household Composition", tblP(["Household member", "Household status", "Documentation status", "Individual finding"], ppl.map(function(p){ var m = s.members[p.k] || {}, ds = s.docs.filter(function(x){ return x.member === p.k && !x.gone; }); return [who(p), m.status || "Not determined", ds.length ? ds.filter(function(x){ return ERD_DOC_OK.indexOf(x.status) >= 0; }).length + " of " + ds.length + " verified / not applicable" : "No documents tracked", m.finding || ""]; }))));
+  out.push(sec(4, "Documentation Received and Verified", tblP(["Document", "Household member", "Received", "Status", "Verification source", "Verified on"], s.docs.filter(function(x){ return !x.gone && (x.received === "Yes" || x.status === "Verified" || x.status === "Received" || x.status === "Partially verified" || x.status === "Pending review"); }).map(function(x){ return [x.name, mname(x.member), x.received === "Yes" ? (mdy(x.dateRec) || "Yes") : (x.received || ""), x.status, x.source, mdy(x.verDate)]; }))));
+  out.push(sec(5, "Documentation Deficiencies", tblP(["Document", "Household member", "Status", "Deficiency", "Corrective action"], s.docs.filter(function(x){ return !x.gone && ERD_DOC_OK.indexOf(x.status) < 0; }).map(function(x){ return [x.name, mname(x.member), x.status || "No status", x.defic, x.action]; }))));
+  out.push(sec(6, "Investigative Review", tblP(["Area", "Conflicting information", "Sources", "Verification required", "Resolved", "Finding"], s.disc.filter(function(x){ return !x.draft; }).map(function(x){ return [x.area, x.conflict, [x.src1, x.src2].filter(H).join(" / "), x.verify, x.resolved, x.finding]; }))));
+  out.push(sec(7, "Findings of Fact", tblP(["Fact", "Evidence", "Source", "Classification", "Requirement", "Conclusion"], s.facts.filter(function(f){ return !f.draft; }).map(function(f){ return [f.fact, f.evidence, f.source, f.cls, f.req, f.concl]; }))));
+  out.push(sec(8, "Program Criteria Analysis", tblP(["Criterion", "Policy reference", "Evidence verified", "Finding", "Compliance status"], crit.map(function(r){ var e = s.crit[r.id] || {}; return [r.name, [r.source, r.section, r.version ? "v. " + r.version : "", r.eff ? "eff. " + mdy(r.eff) : ""].filter(H).join(", "), e.verified, e.finding, e.status || "Not evaluated"]; }))));
+  out.push(sec(9, "Community Committee Review", tblP(["Role", "Responsibility", "Recommendation", "Reasoning"], (s.committee.members || []).map(function(m){ return [m.role + (anon || !H(m.name) ? "" : " -- " + m.name), m.resp, m.rec, m.reason]; })) + (H(s.committee.disagree) ? '<div style="margin-top:4px;"><b>Disagreement:</b> ' + E(s.committee.disagree) + '</div>' : '') + (H(s.committee.questions) ? '<div><b>Unresolved questions:</b> ' + E(s.committee.questions) + '</div>' : '')));
+  out.push(sec(10, "Conclusion", para(d.conclusion)));
+  out.push(sec(11, "Official Determination", tblP(["Item", "Detail"], [["Classification", d.authorized ? d.authorized.cls : (d.proposed ? d.proposed.cls + " (PROPOSED -- not an official determination)" : "No determination recorded")], ["Decision-maker", d.authorized ? d.authorized.decider.name + ", " + d.authorized.decider.role : "Not yet authorized"], ["Decision date", d.authorized ? mdy(d.authorized.at.slice(0, 10)) : ""], ["Authorization status", d.authorized ? (d.amended ? "Re-authorization required" : "Authorized -- reference " + d.authorized.ref) : "Not authorized"]])));
+  out.push(sec(12, "Reasons for the Determination", para(d.reasons)));
+  out.push(sec(13, "Required Corrective Actions", para(d.corrective) + (df.filter(function(x){ return x.blocks; }).length ? tblP(["Outstanding item", "Concerns", "What must be obtained or resolved", "Responsible"], df.filter(function(x){ return x.blocks; }).map(function(x){ var n = s.defic.notes[x.k] || {}; return [x.what, anon ? "" : x.who, x.need, n.resp || x.resp]; })) : '')));
+  out.push(sec(14, "Reconsideration and Appeal Rights", para(H(d.appeal) ? d.appeal : pc.appeal) + (H(pc.appealContact) ? '<div style="margin-top:4px;"><b>Contact:</b> ' + E(pc.appealContact) + '</div>' : '')));
+  var offs = [["Recording staff member", d.proposed ? d.proposed.by : ""], ["Quality assurance reviewer", s.qa.reviewer], ["Authorized decision-maker", d.authorized ? d.authorized.decider.name + ", " + d.authorized.decider.role : ""]];
+  out.push(sec(15, "Certification and Approval", '<table style="width:100%;border-collapse:collapse;font-size:10.5pt;">' + offs.map(function(o){ return '<tr><td style="padding:14px 6px 2px;width:34%;"><b>' + E(o[0]) + '</b><br>' + E(o[1] || "Not recorded") + '</td><td style="padding:14px 6px 2px;border-bottom:1px solid #000;">Signature:</td><td style="padding:14px 6px 2px;border-bottom:1px solid #000;width:22%;">Date:</td></tr>'; }).join("") + '</table>'));
+  return out.join("");
+}
+function printLetter(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  var rc = recipient(key, info), d = s.det, org = {}; try{ org = currentOrgProfile() || {}; }catch(e){}
+  var official = d.authorized && !d.amended;
+  var html = apxOrgLetterhead() + (official ? '' : '<div class="fema-fouo">PROPOSED &mdash; NOT AN OFFICIAL DETERMINATION &mdash; AUTHORIZATION HAS NOT BEEN RECORDED</div>') +
+    '<div class="letter-topgrid"><div class="letter-recipient-block"><div class="letter-date">' + longDate() + '</div><div class="letter-recipient"><span class="lr-name">' + E(rc.lines[0] || "") + '</span>' + (rc.lines.length > 1 ? '<br>' + rc.lines.slice(1).map(E).join("<br>") : '') + '</div></div>' +
+    '<div class="letter-caseinfo-box"><div class="cib-head">Case Information</div><table><tr><td class="cib-label">' + E(info.idLabel) + '</td><td class="cib-val">' + E(info.id) + '</td></tr><tr><td class="cib-label">Program</td><td class="cib-val">' + E(info.program) + '</td></tr>' + (H(info.intake) ? '<tr><td class="cib-label">Application Date</td><td class="cib-val">' + mdy(info.intake) + '</td></tr>' : '') + '</table></div></div>' +
+    '<div class="fema-title-block"><h1>NOTICE OF DETERMINATION</h1></div><div class="letter-salutation">Dear ' + E(rc.salute) + ',</div>' +
+    letterSections(s, info, false) +
+    '<div class="letter-closinggrid"><div class="letter-closing">Sincerely,<br><br>' + E(info.staff || cfg().staff || "Case Manager") + (H(org.name) ? '<br>' + E(org.name) : '') + '</div></div>' +
+    '<div class="fema-footer"><span>' + E(info.idLabel) + ': ' + E(info.id) + ' &nbsp;|&nbsp; Confidential Correspondence</span><span>Printed ' + longDate() + '</span></div>';
+  apxGo(html, "portrait");
+  if(official && !H(d.noticeDate)) U.msg = "Letter printed. After it is sent, record the notice date and method in 9. Determination.";
+}
+/** Committee documents never reveal any household member's name: full names become the relationship,
+ *  and each name part (3+ letters) found in entered text becomes [NAME WITHHELD]. Only text between tags is changed. */
+function scrubNames(html, info){
+  var subs = [];
+  people(info).forEach(function(p){ var n = String(p.name || "").trim(); if(!n) return; subs.push([n, "[" + (p.primary ? "APPLICANT" : String(p.rel || "HOUSEHOLD MEMBER").toUpperCase()) + "]"]); n.split(/\s+/).forEach(function(t){ t = t.replace(/[^A-Za-z'\-]/g, ""); if(t.length >= 3) subs.push([t, "[NAME WITHHELD]"]); }); });
+  subs.sort(function(a, b){ return b[0].length - a[0].length; });
+  var rx = function(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
+  return html.replace(/>([^<]+)</g, function(all, txt){ subs.forEach(function(x){ txt = txt.replace(new RegExp("(^|[^A-Za-z])" + rx(E(x[0])) + "(?![A-Za-z])", "gi"), function(m, pre){ return pre + x[1]; }); }); return ">" + txt + "<"; });
+}
+function printCommittee(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  var body = scrubNames(letterSections(s, info, true), info);
+  apxGo(apxOrgLetterhead() + '<div class="fema-fouo">COMMITTEE REVIEW PACKET &mdash; CONFIDENTIAL &mdash; NO NAMES (names found in entered text are withheld; check before distributing)</div><div class="fema-title-block"><h1>CASE REVIEW FOR COMMITTEE</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; Household of ' + words(people(info).length) + ' (' + people(info).length + ')</div></div>' + body, "portrait");
+}
+function printRecord(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  var df = deficiencies(s, info), q = qaChecks(s, info);
+  apxGo(apxOrgLetterhead() + '<div class="fema-fouo">INTERNAL REVIEW RECORD &mdash; INCLUDES NAMES &mdash; NOT FOR COMMITTEE DISTRIBUTION</div><div class="fema-title-block"><h1>ELIGIBILITY REVIEW &amp; DETERMINATION RECORD</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; ' + E(info.name) + '</div></div>' +
+    letterSections(s, info, false) + sec(16, "Deficiency Audit", tblP(["What", "Concerns", "Requirement", "Prevents final?"], df.map(function(x){ return [x.what, x.who, x.req, x.blocks ? "Yes" : "No"]; }))) +
+    sec(17, "Quality Assurance", tblP(["Check", "Result"], q.map(function(x){ return [x.label, x.ok ? "Met" : "Not met -- " + x.why]; }))) +
+    sec(18, "Audit Trail", tblP(["When", "By", "Action", "Detail"], s.audit.slice().reverse().map(function(a){ return [when(a.at), a.by, a.action, a.detail]; }))), "portrait");
+}
+
+/* ---------------------------------- events ---------------------------------- */
+function setPath(o, path, val){ var ks = path.split("."), cur = o; for(var i = 0; i < ks.length - 1; i++){ var k = ks[i]; if(cur[k] == null || typeof cur[k] !== "object") cur[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; cur = cur[k]; } cur[ks[ks.length - 1]] = val; }
+function onChange(e){
+  var t = e.target; if(!inView(t)) return;
+  if(t.id === "erdProg"){ U.pid = t.value; render(); return; }
+  if(t.id === "erdSetupProg"){ U.setupPid = t.value; render(); return; }
+  var c0 = t.getAttribute("data-erd-c"), p0 = t.getAttribute("data-erd-p");
+  if(c0 != null || p0 != null){ var c = cfg(), pc = pcfg(c, U.setupPid || "dcm");
+    if(p0){ pc[p0] = t.value; } else { var parts = c0.split("."), r = pc.criteria[+parts[0]]; if(r) r[parts[1]] = t.value; }
+    cfgSave(c); return; }
+  var path = t.getAttribute("data-erd-f"); if(!path || !U.key) return;
+  var val = t.type === "checkbox" ? t.checked : t.value;
+  commit(U.key, function(x){
+    setPath(x, path, val);
+    if(x.det.authorized && path.indexOf("det.noticeDate") !== 0 && path.indexOf("det.noticeMethod") !== 0 && path.indexOf("qa.") !== 0 && path.indexOf("defic.notes") !== 0) x.det.amended = true;
+    if(path === "det.cls" || /\.status$/.test(path) || /\.resolved$/.test(path) || /\.rec$/.test(path)) audit(x, "Changed " + path.replace(/\.\d+\./g, " ").replace(/\./g, " "), String(val));
+  });
+  if(t.tagName === "SELECT" || t.type === "checkbox") render();
+}
+function onInput(e){
+  var t = e.target; if(!t || t.id !== "erdSearch") return;
+  var q = String(t.value || "").trim().toLowerCase(), box = $("erdSugg"); if(!box) return;
+  if(!q){ box.style.display = "none"; return; }
+  var hits = subjects().filter(function(x){ return (x.id + " " + x.name + " " + x.program).toLowerCase().indexOf(q) >= 0; }).slice(0, 25);
+  box.innerHTML = hits.length ? hits.map(function(x){ return '<div class="erd-sg" data-erd-act="open" data-arg="' + A(x.key) + '"><b>' + E(x.id) + '</b> &middot; ' + E(x.name) + ' <span class="field-note" style="margin:0;">' + E(x.program) + '</span></div>'; }).join("") : '<div class="erd-sg">No match.</div>';
+  box.style.display = "block";
+}
+function rmFrom(key, list, id){ commit(key, function(x){ var arr = list === "cm" ? x.committee.members : list === "md" ? x.defic.manual : x[list]; var i = arr.map(function(z){ return z.id; }).indexOf(id); if(i >= 0){ arr.splice(i, 1); audit(x, "Removed " + list + " entry", ""); if(x.det.authorized) x.det.amended = true; } }); }
+function onClick(e){
+  var b = e.target.closest && e.target.closest("[data-erd-act]"); if(!b || !inView(b)) return;
+  var act = b.getAttribute("data-erd-act"), arg = b.getAttribute("data-arg"), k = U.key;
+  if(act === "open"){ U.key = arg; U.setup = false; U.tab = "request"; ensure(arg); render(); var sc = document.querySelector(".app-main-scroll"); if(sc) sc.scrollTop = 0; return; }
+  if(act === "close"){ U.key = ""; render(); return; }
+  if(act === "tab"){ U.tab = arg; render(); return; }
+  if(act === "setup"){ U.setup = !U.setup; if(U.setup && k) U.setupPid = load(k) ? load(k).pid : U.setupPid; render(); return; }
+  if(act === "standard"){ standardModal(); return; }
+  if(act === "aicrit"){ aiCriteria(U.setupPid || "dcm"); return; }
+  if(act === "radd" || act === "rdel" || act === "rconfirm"){ var c = cfg(), pc = pcfg(c, U.setupPid || "dcm");
+    if(act === "radd") pc.criteria.push({id:uid("r"), name:"", section:"", standard:"", source:"", version:"", eff:"", draft:false});
+    if(act === "rdel"){ if(!window.confirm("Remove this requirement from the repository? Evaluations already recorded for it stay in each review's history.")) return; pc.criteria = pc.criteria.filter(function(r){ return r.id !== arg; }); }
+    if(act === "rconfirm") pc.criteria.forEach(function(r){ if(r.id === arg) r.draft = false; });
+    cfgSave(c); render(); return; }
+  if(!k) return;
+  if(act === "docadd"){ var info = dvInfo(k); commit(k, function(x){ x.docs.push({id:uid("d"), src:"manual", req:"", name:"", member:memberKey(info.name), received:"", dateRec:"", complete:"", authReq:"", source:"", verDate:"", discrep:"", defic:"", action:"", status:"", naWhy:""}); if(x.det.authorized) x.det.amended = true; }); render(); return; }
+  if(act === "docdel"){ if(!window.confirm("Remove this added document?")) return; rmFrom(k, "docs", arg); render(); return; }
+  if(act === "discadd"){ commit(k, function(x){ x.disc.push({id:uid("x"), area:"", conflict:"", src1:"", src2:"", why:"", verify:"", resolved:"No", finding:"", draft:false}); }); render(); return; }
+  if(act === "factadd"){ commit(k, function(x){ x.facts.push({id:uid("f"), fact:"", evidence:"", source:"", cls:"", req:"", concl:"", draft:false}); }); render(); return; }
+  if(act === "cmadd"){ commit(k, function(x){ x.committee.members.push({id:uid("c"), role:"", name:"", resp:"", rec:"", reason:"", evidence:"", date:""}); }); render(); return; }
+  if(act === "mdadd"){ commit(k, function(x){ x.defic.manual.push({id:uid("m"), what:"", who:"", req:"", why:"", need:"", resp:"", blocks:"Yes", resolved:"No"}); }); render(); return; }
+  if(act === "rm"){ var pp = String(arg).split(":"); if(!window.confirm("Remove this entry?")) return; rmFrom(k, pp[0], pp[1]); render(); return; }
+  if(act === "accept"){ var q = String(arg).split(":"); commit(k, function(x){ x[q[0]].forEach(function(z){ if(z.id === q[1]){ z.draft = false; audit(x, "Accepted AI draft", (z.conflict || z.fact || "").slice(0, 120)); } }); }); render(); return; }
+  if(act === "aireview"){ aiReview(k); return; }
+  if(act === "aiwrite"){ aiWrite(k); return; }
+  if(act === "propose"){ propose(k); return; }
+  if(act === "authorize"){ authorize(k); return; }
+  if(act === "printletter"){ printLetter(k); return; }
+  if(act === "printcommittee"){ printCommittee(k); return; }
+  if(act === "printrecord"){ printRecord(k); return; }
+}
+
+/* ---------------------------------- hook-up ---------------------------------- */
+function init(){
+  var nav = $("dataTabWrap"), main = document.querySelector(".app-main-scroll");
+  if(!nav || !main || $("viewErd") || typeof switchView !== "function" || typeof dvInfo !== "function") return;
+  var v = document.createElement("div"); v.id = "viewErd"; v.style.display = "none"; main.appendChild(v);
+  var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-view", "erd"); b.innerHTML = '<span class="nav-ic">&#9878;</span> Eligibility Review &amp; Determination';
+  b.addEventListener("click", function(){ switchView("erd"); });
+  var after = nav.querySelector('button[data-view="docverify"]');
+  if(after && after.parentNode === nav) nav.insertBefore(b, after.nextSibling); else nav.appendChild(b);
+  var st = document.createElement("style"); st.id = "erdCss";
+  st.textContent = '#viewErd .erd-banner{border:1px solid var(--line,#D8E0E8);border-left:4px solid var(--navy,#12355B);border-radius:4px;padding:10px 14px;margin:8px 0 14px;background:#fff;font-weight:700;}' +
+    '#viewErd .erd-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;border-bottom:2px solid var(--line,#D8E0E8);}#viewErd .erd-tabs button{background:#fff;border:1px solid var(--line,#D8E0E8);border-bottom:none;border-radius:4px 4px 0 0;padding:6px 10px;color:#12355B;font-weight:600;font-size:12.5px;}#viewErd .erd-tabs button.active{background:#12355B;color:#fff;}' +
+    '#viewErd .erd-chip{display:inline-block;border:1.5px solid;border-radius:12px;padding:1px 9px;font-size:11px;font-weight:700;background:#fff;letter-spacing:.02em;vertical-align:middle;}' +
+    '#viewErd .erd-card{border:1px solid var(--line,#D8E0E8);border-radius:5px;padding:10px 12px;margin:8px 0;background:#FBF9F4;}#viewErd .erd-card-h{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;}#viewErd .erd-draft{background:#F3F0FA;border-color:#CFC4EA;}#viewErd .erd-gone{opacity:.7;}' +
+    '#viewErd .erd-sub{font-size:12px;color:var(--ink-soft,#5C6B7A);margin:4px 0;}#viewErd .erd-ref{background:#F4F7FA;border:1px solid #D8E0E8;border-radius:5px;padding:8px 10px;margin:8px 0;font-size:12.5px;}#viewErd .erd-k{font-weight:700;}' +
+    '#viewErd .erd-lock{background:#FFF4D6;border:1px solid #E8C66A;border-radius:5px;padding:8px 10px;margin:8px 0;font-size:13px;}#viewErd .erd-msg{background:#E6F4EA;border:1px solid #9BCBA8;border-radius:6px;padding:8px 10px;margin:6px 0 12px;font-size:13px;}' +
+    '#viewErd .erd-sugg{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--line,#D8E0E8);border-top:none;max-height:280px;overflow-y:auto;z-index:60;box-shadow:0 4px 10px rgba(0,0,0,.08);}#viewErd .erd-sg{padding:7px 10px;cursor:pointer;border-bottom:1px solid #EEF2F6;font-size:13px;}#viewErd .erd-sg:hover{background:#F4F7FA;}' +
+    '#viewErd .erd-t{width:100%;border-collapse:collapse;font-size:12.5px;}#viewErd .erd-t td,#viewErd .erd-t th{border:1px solid var(--line,#D8E0E8);padding:4px 6px;vertical-align:top;text-align:left;}#viewErd .erd-t th{background:#F3F4F6;}#viewErd .erd-ck{display:inline-block;margin:2px 12px 2px 0;font-size:12.5px;}#viewErd .erd-ck input{width:auto;margin-right:4px;}';
+  document.head.appendChild(st);
+  document.addEventListener("change", onChange);
+  document.addEventListener("input", onInput);
+  document.addEventListener("click", onClick);
+  document.addEventListener("click", function(e){ var box = $("erdSugg"); if(box && box.style.display === "block" && !(e.target.closest && e.target.closest("#erdSugg,#erdSearch"))) box.style.display = "none"; });
+  // The existing switchView is left untouched; this wrapper only shows/hides the new page.
+  var base = switchView;
+  switchView = function(view){ base.apply(this, arguments); var el = $("viewErd"); if(!el) return; el.style.display = view === "erd" ? "block" : "none"; if(view === "erd"){ var sc = document.querySelector(".app-main-scroll"); if(sc) sc.classList.add("wide-view"); try{ render(); }catch(e){ console.error("Eligibility Review & Determination", e); } } };
+}
+function start(){ try{ init(); }catch(e){ console.error("Eligibility Review & Determination", e); } }
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else setTimeout(start, 0);
+})();
+/* (added module -- END ELIGIBILITY REVIEW & DETERMINATION) */
+
 
 })();
 </script>
