@@ -33683,7 +33683,7 @@ var ERD_CLASS_DEF = {
 var ERD_FINAL = ["ELIGIBLE","INELIGIBLE","CONDITIONALLY APPROVABLE","DENIED"];   // need an authorized decision-maker
 var ERD_FACT = ["Established fact (verified)","Client-reported","Third-party-reported","Unverified information","Conflicting evidence","Missing evidence"];
 var ERD_AREAS = ["A. Client statements","B. Supporting documentation","C. Household composition","D. Program eligibility criteria","E. Disaster-related circumstances","F. Income and financial information","G. Residency and identity","H. Contradictory or inconsistent information","I. Missing or insufficient evidence","J. Other program-specific requirement"];
-var ERD_HH_ST = ["Household member under program definitions","Not a household member under program definitions","Temporarily absent member","Status not yet determined"];
+var ERD_HH_ST = ["Listed on the application as a household member","Household member under program definitions","Not a household member under program definitions","Temporarily absent member","Status not yet determined"];
 var ERD_IMPACT = [["ind","The individual's eligibility"],["hh","The household's collective eligibility"],["comp","Household composition"],["inc","Income calculations"],["res","Residency verification"],["dis","Disaster impact verification"],["ben","Benefit calculations"],["oth","Other program requirements"]];
 var ERD_ROLES = ["Disaster Case Manager","Eligibility Review Specialist","Documentation and Verification Specialist","Financial Review Specialist","Housing or Disaster Recovery Specialist","Program Compliance Officer","Quality Assurance Reviewer","Authorized Program Decision-Maker"];
 var ERD_DUTIES = ["Reviewed the client's stated needs","Examined the findings of fact","Reviewed household composition","Examined documentation deficiencies","Evaluated each applicable eligibility requirement","Reviewed investigative findings","Identified unresolved questions","Discussed contradictory evidence","Assessed program compliance","Recorded recommendations","Documented any disagreement","Submitted the case for authorized determination"];
@@ -33740,6 +33740,7 @@ function rulesText(pid, info){
   if(pid === "dcm"){
     var org = {}; try{ org = currentOrgProfile() || {}; }catch(e){}
     if(H(org.governingRules)) return {text:org.governingRules, src:"Settings > Governing Rules / Eligibility Criteria"};
+    var gr = $("settingsGoverningRules"); if(gr && H(gr.value)) return {text:gr.value, src:"Settings > Governing Rules / Eligibility Criteria"};
     var c = info ? dvDcmCase(info.id) : null, g = c && c.committeeReview ? c.committeeReview.governingRules : "";
     return H(g) ? {text:g, src:"This case's Committee Review > Governing Rules"} : {text:"", src:""};
   }
@@ -33798,7 +33799,7 @@ function deficiencies(s, info){
   if(!H(rt.text)) add("rules", "Program rules are not available", info.program, "Section 3 -- Program Requirements", "Every finding must rest on the program's own rules; without them no determination can be made.", "Enter this program's rules (" + (s.pid === "dcm" ? "Settings > Governing Rules" : "the program's Rules & Guidelines tab") + ").", "Program administrator");
   if(!pc.criteria.filter(function(x){ return !x.draft; }).length) add("repo", "Requirements repository is empty", info.program, "Section 3 -- Program Requirements", "Each criterion must be evaluated individually against an identified requirement.", "Add this program's eligibility criteria in Program Setup.", "Program administrator");
   pc.criteria.forEach(function(r){ if(r.draft) add("rdraft" + r.id, "Requirement not confirmed: " + r.name, info.program, "Section 3", "An AI-suggested requirement is only a draft until staff confirm it against the official program documentation.", "Confirm or remove it in Program Setup.", "Program administrator");
-    else if(!H(r.source) || !H(r.section) || !H(r.version) || !H(r.eff)) add("rsrc" + r.id, "Requirement source incomplete: " + r.name, info.program, "Section 3 -- source, section, version, effective date", "Every requirement must have an identifiable source, section, version and effective date.", "Complete the source details in Program Setup.", "Program administrator"); });
+    else if(!r.gone && (!H(r.source) || !H(r.section) || !H(r.version) || !H(r.eff))) add("rsrc" + r.id, "Requirement source incomplete: " + r.name, info.program, "Section 3 -- source, section, version, effective date", "Every requirement must have an identifiable source, section, version and effective date." + (r.auto ? " Imported from the program's rules, which do not state an effective date." : ""), "Enter the effective date in Program Setup.", "Program administrator", !r.auto); });
   if(!H(s.request.needs) && !H(s.request.assist)) add("req", "Client request not documented", info.name, "Section 4 -- Client Request", "The client's request must be documented before eligibility findings are presented.", "Document the client's stated needs and the assistance sought.", "Case manager");
   ppl.forEach(function(p){ var m = s.members[p.k] || {};
     if(!H(m.status)) add("hh" + p.k, "Household status not determined", p.name + " (" + p.rel + ")", "Section 5 -- Household Composition", "Every household member must be individually accounted for.", "Record this person's household status under program definitions.", "Case manager");
@@ -33810,7 +33811,7 @@ function deficiencies(s, info){
   s.disc.forEach(function(x){ if(x.draft) add("xd" + x.id, "AI-drafted discrepancy not reviewed", x.area || "", "Section 7", "AI drafts are not findings until staff accept them.", "Accept or remove it in Investigation.", "Case manager");
     else if(x.resolved !== "Yes") add("x" + x.id, "Unresolved discrepancy: " + (x.conflict || "").slice(0, 90), x.area || "", "Section 7 -- Investigation", x.why || "Conflicting information must be investigated.", x.verify || "Obtain the additional verification.", "Case manager"); });
   s.facts.forEach(function(f){ if(f.draft) add("fd" + f.id, "AI-drafted finding not reviewed: " + (f.fact || "").slice(0, 80), "", "Section 9", "AI drafts are not findings until staff accept them.", "Accept or remove it in Findings of Fact.", "Case manager"); });
-  pc.criteria.filter(function(r){ return !r.draft; }).forEach(function(r){ var e = s.crit[r.id] || {};
+  pc.criteria.filter(function(r){ return !r.draft && !r.gone; }).forEach(function(r){ var e = s.crit[r.id] || {};
     if(!H(e.status)) add("c" + r.id, "Criterion not evaluated: " + r.name, info.program, r.section || "Section 8", "No eligibility requirement may be skipped.", "Evaluate this criterion.", "Eligibility review specialist");
     else if(e.status === "Unable to determine" || e.status === "Pending verification") add("c" + r.id, e.status + ": " + r.name, info.program, r.section || "Section 8", "The criterion is not established either way.", H(e.action) ? e.action : "Obtain the evidence needed to evaluate it.", "Eligibility review specialist"); });
   var cm = s.committee.members || [];
@@ -33828,7 +33829,7 @@ function memberName(info, k){ var p = people(info).filter(function(x){ return x.
 
 /* ---------------------------------- quality assurance (Section 14) ---------------------------------- */
 function qaChecks(s, info){
-  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; }), ppl = people(info), df = deficiencies(s, info);
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; }), ppl = people(info), df = deficiencies(s, info);
   var c = function(label, ok, why){ return {label:label, ok:!!ok, why:ok ? "" : why}; };
   var docsOpen = s.docs.filter(function(d){ return !d.gone && (ERD_DOC_OK.indexOf(d.status) < 0 || (d.status === "Not applicable" && !H(d.naWhy)) || (d.status === "Verified" && (!H(d.source) || !H(d.verDate)))); });
   return [
@@ -33849,7 +33850,7 @@ function qaChecks(s, info){
 /* ---------------------------------- determination guards ---------------------------------- */
 /** Returns "" when the classification is supported by the record, otherwise the reason it is not. */
 function guard(s, info, cls, final){
-  var pc = pcfg(cfg(), s.pid), d = s.det, crit = pc.criteria.filter(function(r){ return !r.draft; });
+  var pc = pcfg(cfg(), s.pid), d = s.det, crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; });
   if(!H(cls)) return "Choose a classification.";
   if(!H(d.reasons)) return "Record the reasons for the determination (Section 12).";
   if(!H(rulesText(s.pid, info).text)) return "This program's rules are not available. The determination is suspended until the governing rules are entered.";
@@ -34008,7 +34009,7 @@ function aiWrite(key){
   var s = load(key), info = dvInfo(key); if(!s || !info) return;
   if(!H(s.det.cls)){ alert("Choose the classification first. The AI writes the explanation for the classification you chose; it never chooses it."); return; }
   if((H(s.det.conclusion) || H(s.det.reasons)) && !window.confirm("Replace the Conclusion and Reasons you already have with an AI draft?")) return;
-  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; });
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; });
   var facts = s.facts.filter(function(f){ return !f.draft; }).map(function(f){ return "- [" + f.cls + "] " + f.fact + (H(f.evidence) ? " (evidence: " + f.evidence + ")" : "") + (H(f.concl) ? " => " + f.concl : ""); }).join("\n");
   var cr = crit.map(function(r){ var e = s.crit[r.id] || {}; return "- " + r.name + " [" + (r.section || "") + "]: " + (e.status || "not evaluated") + (H(e.finding) ? " -- " + e.finding : ""); }).join("\n");
   var cm = (s.committee.members || []).map(function(m){ return "- " + m.role + ": " + (m.rec || "no recommendation") + (H(m.reason) ? " -- " + m.reason : ""); }).join("\n");
@@ -34020,17 +34021,249 @@ function aiWrite(key){
   }).catch(function(e){ aiBusy(false); alert(e.message || e); });
 }
 
+
+/* ---------------------------------- AUTO-FILL (from what the system already holds) ----------------------------------
+ * Every field below is filled automatically from data already in the Master Management System:
+ * the case/application intake, its Documentation Checklist (loaded from the Document Requirement
+ * Templates), Document Verification, the program's own rules, Authorization Codes, the Action Plan,
+ * Verification Rules (appeal text) and the Organization Profile. Nothing is ever written back to them.
+ * A field keeps following its source until staff change it; a field staff changed is never overwritten.
+ * Auto-fill never decides anything: it never sets "Meets requirement", a recommendation or a determination. */
+var ERD_G = {
+  id:/\b(id|identification|passport|license|licence|birth certificate)\b/i,
+  res:/residen|lease|rent|mortgage|deed|utilit|address|title|property tax|land|tenure|matai/i,
+  inc:/income|pay ?stub|wage|tax return|irs|benefit|award letter|ssi|ssdi|unemployment|bank|tanf|snap|pension|retirement|asset|financial/i,
+  dis:/damage|photo|fema|insurance|inspection|fire|incident|adjuster|estimate|sba|disaster/i,
+  dup:/fema|sba|insurance|assistance|award|determination|receipt|benefit/i
+};
+function getPath(o, path){ var ks = path.split("."), cur = o; for(var i = 0; i < ks.length; i++){ if(cur == null) return undefined; cur = cur[ks[i]]; } return cur; }
+function money2(v){ var n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.\-]/g, "")); return isNaN(n) ? "" : "$" + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function joinH(arr, sep){ return arr.filter(H).join(sep || "; "); }
+function addrLine(a){ a = a || {}; return joinH([a.street || a.line1 || a.address, a.line2, a.village, a.city, a.state || a.territory, a.zip], ", "); }
+function docsIn(s, rx){ return s.docs.filter(function(d){ return !d.gone && rx.test(d.name + " " + (d.req || "")); }); }
+function verifiedIn(s, rx){ return docsIn(s, rx).filter(function(d){ return d.status === "Verified"; }); }
+/** Normalized view of the case or application -- read only. */
+function subject(key, info){
+  var p = dvParseKey(key), o = {kind:p.kind, people:[], requested:"", amount:"", needs:[], disaster:"", damage:"", living:"", statements:[], dcmStatements:[], files:[], dates:[], income:[], incomeText:"", other:[], addr:"", mail:"", goals:[], reviewers:[], fields:[]};
+  if(p.kind === "dcm"){
+    var c = dvDcmCase(p.caseId) || {}, pr = c.primary || {}, cr = c.committeeReview || {}, dm = c.damage || {};
+    o.people.push({name:pr.fullName, dob:pr.dob, rel:"Applicant", marital:pr.maritalStatus, employment:pr.employment, disability:pr.disability, immigration:pr.immigrationStatus, sex:pr.gender, income:""});
+    (c.household || []).forEach(function(m){ if(H(m.name)) o.people.push({name:m.name, dob:m.dob, rel:(typeof effectiveRelationship === "function" ? effectiveRelationship(m) : m.relationship) || m.relationship || "", marital:m.maritalStatus, employment:m.employment, disability:m.disability, immigration:m.immigrationStatus, sex:m.sex, income:m.income}); });
+    o.requested = cr.assistanceRequested || ""; o.amount = cr.amountRequested || "";
+    o.needs = NEEDS_LIST.filter(function(n){ return (c.needs || {})[n]; }).map(function(n){ var pr2 = (c.needsPriority || {})[n]; return n + (H(pr2) ? " (priority " + pr2 + ")" : ""); });
+    o.disaster = joinH([c.disasterName, H(c.disasterDate) ? "occurred " + mdy(c.disasterDate) : "", H(c.declarationDate) ? "declared " + mdy(c.declarationDate) : ""], ", ");
+    o.damage = joinH([DAMAGE_TYPES.filter(function(t){ return (dm.types || {})[t]; }).join(", "), dm.damageOther, dm.dwellingType ? "Dwelling: " + dm.dwellingType : "", dm.damageAssessment ? "Damage assessment: " + dm.damageAssessment : ""], "; ");
+    o.living = dm.livingConditions || "";
+    o.statements = (c.clientStatements || []).filter(function(x){ return H(x.clientStatement); }).map(function(x){ return mdy(x.date) + ": " + x.clientStatement; });
+    o.dcmStatements = (c.clientStatements || []).filter(function(x){ return H(x.dcmStatement); }).map(function(x){ return mdy(x.date) + ": " + x.dcmStatement; });
+    o.files = (c.uploadedFiles || []).map(function(f){ return f.name; }).filter(H);
+    o.dates = [["Disaster", c.disasterDate], ["Declaration", c.declarationDate], ["Intake", c.intakeDate]].filter(function(x){ return H(x[1]); }).map(function(x){ return x[0] + ": " + mdy(x[1]); })
+      .concat((c.appointments || []).filter(function(a){ return H(a.date); }).map(function(a){ return "Appointment " + mdy(a.date) + (H(a.purpose) ? " -- " + a.purpose : ""); }));
+    o.income = INCOME_FIELDS.filter(function(f){ return parseFloat((c.income || {})[f.id]) > 0; }).map(function(f){ return f.label + " " + money2(c.income[f.id]); });
+    o.other = (c.assistRows || []).filter(function(r){ return H(r.source) || H(r.type); }).map(function(r){ return joinH([r.source, r.type, r.status, H(r.amount) ? money2(r.amount) : "", H(r.date) ? mdy(r.date) : ""], " -- "); });
+    o.addr = addrLine(c.addrCur) || addrLine(c.addrPre); o.preAddr = addrLine(c.addrPre);
+    o.goals = (c.goals || []).map(function(g){ return {title:g.title || "", agreed:g.dateAgreed || "", due:g.dueDate || g.expirationDate || "", consequence:g.consequence || ""}; });
+    o.reviewers = String(cr.reviewers || "").split(/[,;\n]+/).map(function(x){ return x.trim(); }).filter(H);
+  } else {
+    var r = dvApxRec(p.pid, p.k) || {}, a = r.a || {}, d = apxDef(p.pid) || {};
+    o.people.push({name:a.name, dob:a.dob, rel:"Applicant", marital:a.marital || a.maritalStatus, employment:a.employment, disability:a.disability || a.disabled, sex:a.gender || a.sex, income:""});
+    (r.hh || []).forEach(function(m){ if(H(m.name)) o.people.push({name:m.name, dob:m.dob, rel:m.rel || m.relationship || "", marital:m.marital || m.maritalStatus, employment:m.employment, disability:m.disability || m.disabled, sex:m.sex || m.gender, income:m.income}); });
+    o.requested = "Application for " + (d.name || info.program) + (H(d.benefit) ? " -- " + d.benefit : "");
+    o.fields = (d.fields || []).map(function(f){ var v = (r.p || {})[f.k]; if(Array.isArray(v)) v = v.join(", "); return H(v) ? f.label + ": " + v : ""; }).filter(H);
+    o.statements = (r.notes || []).filter(function(n){ return H(n.t) && !/^AI Assistant/.test(n.src || ""); }).map(function(n){ return mdy(n.d) + ": " + n.t; });
+    o.files = (r.files || []).map(function(f){ return f.name; }).filter(H);
+    o.dates = [["Intake", r.intakeDate]].filter(function(x){ return H(x[1]); }).map(function(x){ return x[0] + ": " + mdy(x[1]); });
+    o.income = (r.inc || []).filter(function(i){ return parseFloat(i.amt) > 0; }).map(function(i){ return joinH([i.who, i.src || i.source, money2(i.amt) + (H(i.freq) ? " " + i.freq : "")], " -- "); });
+    try{ var e = apxEligibility(p.pid, r); o.incomeText = e.text || ""; }catch(x){}
+    o.addr = joinH(apxMailBlock(r).slice(1), ", ");
+  }
+  return o;
+}
+/** Document status from the strongest source: Document Verification, then the case's own checklist. */
+var ERD_DV_MAP = {"VERIFIED":"Verified", "ACCEPTED FOR PROGRAM REQUIREMENT":"Verified", "AUTHENTICITY NOT INDEPENDENTLY VERIFIED":"Partially verified", "RECEIVED":"Received", "UNDER REVIEW":"Pending review", "ESCALATED FOR REVIEW":"Pending review",
+  "INCOMPLETE":"Incomplete", "ADDITIONAL DOCUMENTATION REQUIRED":"Incomplete", "EXPIRED":"Expired", "OUTDATED":"Expired", "REJECTED":"Invalid", "NOT SUBMITTED":"Missing"};
+function docAuto(key, label){
+  var out = null, p = dvParseKey(key);
+  try{ var d = dvLoad(key); if(d && d.active){ var rq = d.reqs.filter(function(x){ return x.label === label; })[0];
+    if(rq){ var ds = d.docs.filter(function(x){ return x.reqId === rq.id; });
+      if(ds.length){ var rank = ["Verified","Partially verified","Pending review","Received","Incomplete","Expired","Invalid","Missing"], best = null;
+        ds.forEach(function(x){ var st = ERD_DV_MAP[x.status] || "Received"; if(!best || rank.indexOf(st) < rank.indexOf(best.st)) best = {st:st, x:x}; });
+        var h = (best.x.history || []).filter(function(y){ return y.next === best.x.status; }).pop() || {};
+        out = {status:best.st, received:"Yes", dateRec:best.x.received || "", complete:best.st === "Verified" ? "Yes" : (best.st === "Incomplete" ? "No" : ""),
+          source:best.st === "Verified" || best.st === "Partially verified" ? "Document Verification tab -- " + ((best.x.f || {}).auth || "staff review") + (h.by ? " (" + h.by + ")" : "") : "",
+          verDate:best.st === "Verified" && h.at ? String(h.at).slice(0, 10) : "", authReq:(best.x.f || {}).auth === "Not independently verified" ? "Yes" : ""};
+        return out; } } } }catch(e){}
+  if(p.kind === "dcm"){ var c = dvDcmCase(p.caseId) || {}, it = (c.documentation || []).filter(function(x){ return x.label === label; })[0];
+    if(it) return it.received ? {status:"Received", received:"Yes", dateRec:it.dateReceived || "", discrep:it.notes || ""} : {status:"Missing", received:"No"};
+  } else { var r = dvApxRec(p.pid, p.k) || {}, x = (r.docs || {})[label] || {}, st = x.st || "";
+    var m = {"Needed":"Missing","Requested":"Missing","Received":"Received","Verified":"Verified","Not Applicable":"Not applicable","Waived":"Not applicable"}[st];
+    if(m) return {status:m, received:m === "Missing" ? "No" : (m === "Not applicable" ? "" : "Yes"), dateRec:m === "Missing" ? "" : (x.date || ""), source:m === "Verified" ? "Marked Verified on the " + dvProgName(p.pid) + " application" : "", verDate:m === "Verified" ? (x.date || "") : "",
+      naWhy:st === "Not Applicable" ? "Marked Not Applicable on the application" : (st === "Waived" ? "Waived on the application" : ""), discrep:x.note || ""};
+    return {status:"Missing", received:"No"};
+  }
+  return null;
+}
+/** The program's eligibility requirements, read from its own rules text (no AI). */
+function parseRules(text){
+  var lines = String(text || "").split(/\r?\n/), secs = [], cur = null, md = /^\s*#{1,4}\s+/m.test(String(text || ""));
+  lines.forEach(function(l){
+    var m = l.match(/^\s*#{1,4}\s+(.+?)\s*$/), caps = !md && !m && /^[A-Z][A-Z0-9 ,&\/\-—()'.]{3,}$/.test(l.trim()) && !/^[\-*]/.test(l.trim());
+    if(m || caps){ var t = (m ? m[1] : l.trim()).replace(/\*\*/g, ""); if(m && /^#{3,}/.test(l.trim()) && cur){ cur.body.push("### " + t); return; } cur = {title:t, body:[]}; secs.push(cur); }
+    else if(cur) cur.body.push(l);
+  });
+  var out = [];
+  secs.forEach(function(s){
+    var t = s.title, up = t.toUpperCase();
+    var bare0 = up.replace(/^\d+\.\s*/, "");
+    if(md ? !/ELIGIB|REQUIREMENT|VERIFICATION|DUPLICAT|UNMET NEED|RESIDEN|INCOME/.test(up) : !/ELIGIBIL|QUALIFY|^HOUSEHOLD$|^INCOME$|ONE PER HOUSEHOLD|ONE HOUSEHOLD|VERIFICATION|ACCOUNT RULES/.test(bare0)) return;
+    if(/GOVERNING RULES|\bAI\b|PURPOSE|CONFIDENTIAL|OUTCOME|LETTER|RECORD-KEEPING|REPORTED, VERIFIED|CONSISTENCY/.test(up)) return;
+    var num = (t.match(/^(\d+)\./) || [])[1], sec = num ? "Section " + num + " -- " + t.replace(/^\d+\.\s*/, "") : t;
+    var top = [], inSub = false;
+    s.body.forEach(function(l){ if(/^### /.test(l)){ inSub = true; return; } if(!inSub && /^\s{0,1}[*\-]\s+\S/.test(l)) top.push(l.replace(/^\s*[*\-]\s+/, "").replace(/\*\*/g, "").trim()); });
+    var bare = up.replace(/^\d+\.\s*/, "");
+    if((!md || /^(BASIC ELIGIBILITY|ELIGIBILITY|ELIGIBILITY CRITERIA|ELIGIBILITY REQUIREMENTS)$/.test(bare)) && top.length){
+      top.forEach(function(b){ out.push({rkey:"r:" + sec + ":" + b.slice(0, 120), name:b.length > 110 ? b.slice(0, 107) + "..." : b, section:sec, standard:b}); });
+    } else {
+      var para = s.body.filter(function(l){ return H(l) && !/^### /.test(l) && !/^---/.test(l.trim()); }).map(function(l){ return l.replace(/^\s*[*\-]\s+/, "- ").replace(/\*\*/g, "").trim(); });
+      out.push({rkey:"s:" + sec, name:t.replace(/^\d+\.\s*/, "").replace(/\s*\/\s*/g, " / "), section:sec, standard:para.join(" ").slice(0, 700)});
+    }
+  });
+  return out;
+}
+function sig(t){ var h = 0, s = String(t || ""); for(var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; } return s.length + ":" + h; }
+/** Keeps a program's Requirements Repository in step with its own rules. Requirements staff added or edited stay as they are. */
+function syncProgram(pid){
+  var c = cfg(), pc = pcfg(c, pid), rt = rulesText(pid, null), changed = false; pc.auto = pc.auto || {};
+  if(H(rt.text) && pc.rulesSig !== sig(rt.text)){
+    var parsed = parseRules(rt.text), keys = {}, stamp = "As saved in the system (imported " + mdy(today()) + ")";
+    parsed.forEach(function(r){ keys[r.rkey] = 1; var ex = pc.criteria.filter(function(x){ return x.rkey === r.rkey; })[0];
+      if(!ex){ if((pc.removed || []).indexOf(r.rkey) < 0) pc.criteria.push({id:uid("r"), rkey:r.rkey, auto:true, name:r.name, section:r.section, standard:r.standard, source:rt.src, version:stamp, eff:"", draft:false}); }
+      else if(ex.gone){ ex.gone = false; } });
+    pc.criteria.forEach(function(x){ if(x.auto) x.gone = !keys[x.rkey]; });
+    pc.rulesSig = sig(rt.text); changed = true;
+  }
+  var dv = {}; try{ dv = dvProgCfg(dvCfg(), pid); }catch(e){}
+  var org = {}; try{ org = currentOrgProfile() || {}; }catch(e){}
+  var dec = []; try{ var ad = apcLoad(); dec = ad.people.filter(function(p){ return apcIsLtr(ad, p.role); }).map(function(p){ return p.name + " (" + (p.role || "") + ")"; }); }catch(e){}
+  var vals = {appeal:dv.appealText || "", appealContact:joinH([org.name, org.address, H(org.phone) ? "Phone: " + org.phone : "", H(org.email) ? "Email: " + org.email : "", H(org.hours) ? "Hours: " + org.hours : ""], "\n"),
+    authority:dec.length ? "Authorized LTR decision-makers (Authorization Codes): " + dec.join("; ") : "", noticeReq:"Notice of Determination (11. Letter & Print)" + (dv.appealRequired === "Yes" ? "; denials must include reconsideration / appeal information (Verification Rules)" : "")};
+  Object.keys(vals).forEach(function(k){ if(!H(vals[k])) return; if(!H(pc[k]) || pc[k] === pc.auto[k]){ if(pc[k] !== vals[k]){ pc[k] = vals[k]; changed = true; } pc.auto[k] = vals[k]; } });
+  if(changed) cfgSave(c);
+}
+function critGroups(r){ var t = (r.name + " " + r.standard).toLowerCase(), g = [];
+  if(/residen|service.?area|address|primary home|home is/.test(t)) g.push("res"); if(/income|financ|asset|poverty/.test(t)) g.push("inc"); if(/identit|\bid\b/.test(t)) g.push("id");
+  if(/disaster|damage|caus|fire|displac|recovery need/.test(t)) g.push("dis"); if(/duplicat|primary source|insurance|other assistance|resources/.test(t)) g.push("dup");
+  return g; }
+/** Every auto-fill value for one review, by path. */
+function autoValues(s, info, o){
+  var v = {}, pc = pcfg(cfg(), s.pid), ppl = people(info);
+  v["request.needs"] = joinH([o.needs.join("; "), o.fields.join("\n")], "\n");
+  v["request.assist"] = joinH([o.requested, H(o.amount) ? "Amount requested: " + money2(o.amount) : ""], " -- ");
+  v["request.reason"] = o.statements[0] || "";
+  v["request.disaster"] = joinH([o.disaster, o.damage, H(o.living) ? "Living conditions: " + o.living : ""], "\n");
+  v["request.household"] = "Household of " + ppl.length + ": " + ppl.map(function(p){ return p.rel + (H(p.dob) ? " (age " + calcAge(p.dob) + ")" : ""); }).join(", ") + (H(o.addr) ? ".\nCurrent address: " + o.addr : "") + (H(o.preAddr) && o.preAddr !== o.addr ? "\nPre-disaster address: " + o.preAddr : "");
+  v["request.services"] = o.kind === "dcm" ? joinH([o.needs.length ? "Need categories: " + o.needs.join(", ") : "", o.requested], "\n") : o.requested;
+  v["request.explanation"] = o.statements.join("\n");
+  v["request.statements"] = joinH([o.dcmStatements.length ? "Case manager statements:\n" + o.dcmStatements.join("\n") : "", o.files.length ? "Files on record: " + o.files.join(", ") : "", o.other.length ? "Other assistance recorded: " + o.other.join("; ") : ""], "\n");
+  v["request.dates"] = o.dates.join("\n");
+  o.people.forEach(function(p){ var k = memberKey(p.name);
+    v["members." + k + ".status"] = "Listed on the application as a household member";
+    v["members." + k + ".factors"] = joinH([H(p.dob) ? "Age " + calcAge(p.dob) + " (" + ageCat(p.dob) + ")" : "", "Relationship: " + p.rel, H(p.marital) ? "Marital status: " + p.marital : "", H(p.employment) ? "Employment: " + p.employment : "", H(p.disability) ? "Disability: " + p.disability : "", H(p.immigration) ? "Immigration status: " + p.immigration : "", H(p.income) ? "Monthly income: " + money2(p.income) : ""], "; ");
+    var miss = s.docs.filter(function(d){ return !d.gone && d.member === k && ERD_DOC_OK.indexOf(d.status) < 0; }).map(function(d){ return d.name; });
+    if(miss.length) v["members." + k + ".impact.ind"] = true;
+  });
+  s.docs.forEach(function(d, i){ if(d.src !== "checklist" || d.gone) return; var a = docAuto(s.key, d.req); if(!a) return; Object.keys(a).forEach(function(f){ if(H(a[f])) v["docs." + i + "." + f] = a[f]; }); });
+  pc.criteria.filter(function(r){ return !r.draft && !r.gone; }).forEach(function(r){
+    var g = critGroups(r); if(!g.length) return;
+    var rel = s.docs.filter(function(d){ return !d.gone && g.some(function(k){ return ERD_G[k].test(d.name + " " + (d.req || "")); }); }); if(!rel.length) return;
+    var subm = rel.filter(function(d){ return d.status && d.status !== "Missing"; }), ver = rel.filter(function(d){ return d.status === "Verified"; });
+    v["crit." + r.id + ".submitted"] = subm.length ? subm.map(function(d){ return d.name + " (" + d.status + ")"; }).join("; ") : "None of the related documents have been received.";
+    if(ver.length) v["crit." + r.id + ".verified"] = ver.map(function(d){ return d.name + " -- " + (d.source || "verified") + (H(d.verDate) ? ", " + mdy(d.verDate) : ""); }).join("; ");
+    v["crit." + r.id + ".analysis"] = "Related documents on the checklist: " + rel.map(function(d){ return d.name + " (" + (d.status || "no status") + ")"; }).join("; ") + ". " + (ver.length === rel.length ? "All related documents are verified; staff must confirm whether the requirement is met." : "Not every related document is verified.");
+    if(ver.length < rel.length) v["crit." + r.id + ".status"] = "Pending verification";
+    var open = rel.filter(function(d){ return d.status !== "Verified" && d.status !== "Not applicable"; }); if(open.length) v["crit." + r.id + ".action"] = "Obtain / verify: " + open.map(function(d){ return d.name; }).join("; ");
+  });
+  var goal = o.goals.filter(function(g){ return /document|verif|paper|proof/i.test(g.title + " " + g.consequence) && H(g.due); })[0];
+  if(goal){ if(H(goal.agreed)) v["det.cureDate"] = goal.agreed; v["det.cureDeadline"] = goal.due; }
+  var df = deficiencies(s, info).filter(function(x){ return x.blocks && !/^(auth|notice|reauth)$/.test(x.k); });
+  v["det.corrective"] = df.length ? df.map(function(x){ return "- " + x.what + (H(x.who) ? " (" + x.who + ")" : "") + ": " + x.need + " -- " + ((s.defic.notes[x.k] || {}).resp || x.resp); }).join("\n") : "";
+  try{ var ad = apcLoad(), qa = ad.people.filter(function(p){ return /quality/i.test(p.role || "") && p.status === APC_ST.active; })[0]; if(qa) v["qa.reviewer"] = qa.name; }catch(e){}
+  return v;
+}
+/** Findings of fact built from the record (no AI). Classification follows the documents: verified -> established. */
+function autoFacts(s, info, o){
+  var f = [], idv = verifiedIn(s, ERD_G.id), rsv = verifiedIn(s, ERD_G.res), inv = verifiedIn(s, ERD_G.inc), dsv = verifiedIn(s, ERD_G.dis);
+  var nm = function(a){ return a.map(function(d){ return d.name; }).join(", "); };
+  var p0 = o.people[0] || {};
+  if(H(p0.name)) f.push({akey:"id", fact:"Applicant identity: " + p0.name + (H(p0.dob) ? ", date of birth " + mdy(p0.dob) : ""), evidence:idv.length ? nm(idv) : "Applicant's statement on the application", source:idv.length ? "Verified documents" : "Intake / application form", cls:idv.length ? ERD_FACT[0] : "Client-reported", concl:idv.length ? "Identity is established by verified documentation." : "Identity is reported and not yet verified."});
+  f.push({akey:"hh", fact:"Household of " + o.people.length + ": " + o.people.map(function(p){ return p.rel + (H(p.dob) ? " (age " + calcAge(p.dob) + ")" : ""); }).join(", "), evidence:"Household section of the application", source:"Intake / application form", cls:"Client-reported", concl:"Household composition as reported; each member's status is recorded in 2. Household."});
+  if(H(o.addr)) f.push({akey:"addr", fact:"Address: " + o.addr, evidence:rsv.length ? nm(rsv) : "Applicant's statement on the application", source:rsv.length ? "Verified documents" : "Intake / application form", cls:rsv.length ? ERD_FACT[0] : "Client-reported", concl:rsv.length ? "Residence at this address is established by verified documentation." : "Residence is reported and not yet verified."});
+  if(H(o.disaster) || H(o.damage)) f.push({akey:"dis", fact:joinH([o.disaster, o.damage], ". "), evidence:dsv.length ? nm(dsv) : "Applicant's statement / intake damage section", source:dsv.length ? "Verified documents" : "Intake form", cls:dsv.length ? ERD_FACT[0] : "Client-reported", concl:dsv.length ? "The event and damage are supported by verified documentation." : "The event and damage are reported and not yet verified."});
+  if(o.income.length || H(o.incomeText)) f.push({akey:"inc", fact:joinH(["Reported income: " + (o.income.join("; ") || "none listed"), o.incomeText], ". "), evidence:inv.length ? nm(inv) : "Income section of the application", source:inv.length ? "Verified documents" : "Intake / application form", cls:inv.length ? ERD_FACT[0] : "Client-reported", concl:inv.length ? "Income is supported by verified documentation." : "Income is reported and not yet verified."});
+  if(o.other.length) f.push({akey:"oth", fact:"Other assistance recorded: " + o.other.join("; "), evidence:"Other assistance section of the intake", source:"Intake form", cls:"Client-reported", concl:"Considered for duplication of benefits; not yet verified with the providers."});
+  if(H(o.requested)) f.push({akey:"req", fact:"Assistance sought: " + o.requested + (H(o.amount) ? " (" + money2(o.amount) + ")" : ""), evidence:"Client's request", source:o.kind === "dcm" ? "Committee Review / intake" : "Application", cls:"Client-reported", concl:"The request is documented as stated by the client."});
+  var miss = s.docs.filter(function(d){ return !d.gone && (d.status === "Missing" || d.status === "Incomplete" || d.status === "Expired" || d.status === "Invalid" || !H(d.status)); });
+  if(miss.length) f.push({akey:"miss", fact:"Documents not on file or not usable: " + miss.map(function(d){ return d.name + " (" + (d.status || "no status") + ")"; }).join("; "), evidence:"Documentation inventory (3. Documents)", source:"Documentation Checklist / Document Verification", cls:"Missing evidence", concl:"These items cannot support any finding until received and verified."});
+  return f;
+}
+function autoCommittee(o){
+  var out = [];
+  try{ var ad = apcLoad(); ad.people.forEach(function(p){ apcStatus(ad, p); if(p.status === APC_ST.active) out.push({akey:"apc:" + p.id, role:p.role || "", name:p.name || "", resp:apcIsLtr(ad, p.role) ? "Authorized decision-maker (LTR)" : "Committee participant (Authorization Codes)"}); }); }catch(e){}
+  o.reviewers.forEach(function(n){ if(!out.some(function(x){ return String(x.name).toUpperCase() === n.toUpperCase(); })) out.push({akey:"cr:" + n.toUpperCase(), role:"", name:n, resp:"Reviewer named in Committee Review"}); });
+  return out;
+}
+var ERD_FACT_F = ["fact","evidence","source","cls","concl"], ERD_CM_F = ["role","name","resp"];
+function syncList(list, autos, fields, removed, mk){
+  var changed = false;
+  autos.forEach(function(a){
+    var ex = list.filter(function(z){ return z.akey === a.akey; })[0];
+    if(!ex){ if((removed || []).indexOf(a.akey) >= 0) return; var n = mk(a); n.akey = a.akey; n.snap = {}; fields.forEach(function(k){ n[k] = a[k] || ""; n.snap[k] = n[k]; }); list.push(n); changed = true; return; }
+    fields.forEach(function(k){ var nv = a[k] || ""; if(ex[k] === (ex.snap || {})[k] || !H(ex[k])){ if(ex[k] !== nv){ ex[k] = nv; changed = true; } ex.snap = ex.snap || {}; ex.snap[k] = nv; } });
+  });
+  for(var i = list.length - 1; i >= 0; i--){ var z = list[i]; if(!z.akey || autos.some(function(a){ return a.akey === z.akey; })) continue;
+    if(fields.every(function(k){ return z[k] === (z.snap || {})[k]; }) && !H(z.rec) && !H(z.reason)){ list.splice(i, 1); changed = true; } }
+  return changed;
+}
+/** Fills (and keeps filled) everything that can come from the record. Runs whenever a review is opened or re-drawn. */
+function autofill(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  try{ syncProgram(s.pid); }catch(e){ console.error("ERD syncProgram", e); }
+  var o = subject(key, info), before = JSON.stringify(s);
+  var copy = JSON.parse(before); copy.auto = copy.auto || {}; copy.removed = copy.removed || [];
+  // documents first, so everything that depends on them sees the current statuses
+  var v1 = autoValues(copy, info, o);
+  Object.keys(v1).forEach(function(p){ if(/^docs\./.test(p)) apply(copy, p, v1[p]); });
+  var v2 = autoValues(copy, info, o);
+  Object.keys(v2).forEach(function(p){ if(!/^docs\./.test(p)) apply(copy, p, v2[p]); });
+  Object.keys(copy.auto).forEach(function(p){ if(p in v1 || p in v2) return; var cur = getPath(copy, p); if(cur === copy.auto[p]) setPath(copy, p, typeof cur === "boolean" ? false : ""); delete copy.auto[p]; });
+  syncList(copy.facts, autoFacts(copy, info, o), ERD_FACT_F, copy.removed, function(){ return {id:uid("f"), req:"", draft:false}; });
+  syncList(copy.committee.members, autoCommittee(o), ERD_CM_F, copy.removed, function(){ return {id:uid("c"), rec:"", reason:"", evidence:"", date:""}; });
+  if(JSON.stringify(copy) === before) return;
+  var core = function(x){ var y = JSON.parse(JSON.stringify(x)); delete y.auto; delete y.audit; return JSON.stringify(y); };
+  if(copy.det.authorized && core(copy) !== core(JSON.parse(before))) copy.det.amended = true;
+  try{ localStorage.setItem(skey(key), JSON.stringify(copy)); cache[key] = copy; }catch(e){ console.error("ERD autofill save", e); }
+}
+function apply(x, p, val){ var cur = getPath(x, p), prev = x.auto[p]; if(!H(cur) && cur !== true || cur === prev){ if(cur !== val) setPath(x, p, val); x.auto[p] = val; } }
+function markAuto(root, s){
+  if(!s || !s.auto) return;
+  root.querySelectorAll("[data-erd-f]").forEach(function(el){ var p = el.getAttribute("data-erd-f"); if(!(p in s.auto)) return; var cur = getPath(s, p);
+    if(String(cur) === String(s.auto[p]) && H(cur)){ var lab = el.closest(".field") ? el.closest(".field").querySelector("label") : null; if(lab && !lab.querySelector(".erd-auto")) lab.insertAdjacentHTML("beforeend", ' <span class="erd-auto" title="Filled automatically from the record. Change it to override; it will then stay as you set it.">AUTO</span>'); } });
+}
+
 /* ---------------------------------- rendering ---------------------------------- */
 function subjects(){ var list = dvAllSubjects(); return U.pid ? list.filter(function(x){ return dvParseKey(x.key).pid === U.pid; }) : list; }
 function render(){
   var v = $("viewErd"); if(!v) return;
-  var progs = dvPrograms(), top = '<h2 style="margin:0 0 4px;">&#9878; Eligibility Review &amp; Determination</h2><div class="field-note" style="margin-bottom:10px;">Structured, evidence-based case review: client request &rarr; household &rarr; documents &rarr; investigation &rarr; findings of fact &rarr; criteria &rarr; committee &rarr; deficiency audit &rarr; conclusion &rarr; authorized determination &rarr; client notice. Each program is reviewed only under its own rules. A pending case is not a denial; a recommendation is not a final determination.</div>' +
+  var progs = dvPrograms(), top = '<h2 style="margin:0 0 4px;">&#9878; Eligibility Review &amp; Determination</h2><div class="field-note" style="margin-bottom:10px;">Structured, evidence-based case review: client request &rarr; household &rarr; documents &rarr; investigation &rarr; findings of fact &rarr; criteria &rarr; committee &rarr; deficiency audit &rarr; conclusion &rarr; authorized determination &rarr; client notice. Each program is reviewed only under its own rules. A pending case is not a denial; a recommendation is not a final determination. Fields marked <span class="erd-auto">AUTO</span> are filled from the record (intake, Documentation Checklist, Document Verification, program rules, Authorization Codes, Action Plan) and keep updating until you change them.</div>' +
     (U.msg ? '<div class="erd-msg">' + U.msg + '</div>' : '') +
     '<div class="row" style="align-items:flex-end;">' + fld("Program", '<select id="erdProg"><option value="">All programs</option>' + progs.map(function(p){ return '<option value="' + A(p[0]) + '"' + (U.pid === p[0] ? ' selected' : '') + '>' + E(p[1]) + '</option>'; }).join("") + '</select>') +
     '<div class="field" style="position:relative;flex:2 1 260px;"><label for="erdSearch">Find a case or application (type 1+ letters)</label><input type="text" id="erdSearch" autocomplete="off" placeholder="Search: Case ID, Application No. or name" style="width:100%;"><div id="erdSugg" class="erd-sugg" style="display:none;"></div></div>' +
     '<div class="field" style="flex:0 0 auto;">' + btn("setup", "&#9881; Program Setup", U.setup ? "primary" : "") + '</div><div class="field" style="flex:0 0 auto;">' + btn("standard", "Operating Standard", "ghost") + '</div></div>';
-  if(U.setup){ v.innerHTML = top + renderSetup(); U.msg = ""; return; }
+  if(U.setup){ try{ syncProgram(U.setupPid || "dcm"); }catch(e){ console.error("ERD syncProgram", e); } v.innerHTML = top + renderSetup(); var pcA = pcfg(cfg(), U.setupPid || "dcm");
+    v.querySelectorAll("[data-erd-p]").forEach(function(el){ var k = el.getAttribute("data-erd-p"); if(pcA.auto && pcA.auto[k] !== undefined && pcA[k] === pcA.auto[k] && H(pcA[k])){ var lab = el.closest(".field").querySelector("label"); if(lab) lab.insertAdjacentHTML("beforeend", ' <span class="erd-auto">AUTO</span>'); } });
+    U.msg = ""; return; }
   var s = U.key ? ensure(U.key) : null, info = U.key ? dvInfo(U.key) : null;
+  if(s && info){ try{ autofill(U.key); }catch(e){ console.error("ERD autofill", e); } s = load(U.key); }
   if(!s || !info){ U.key = ""; v.innerHTML = top + renderList(); U.msg = ""; return; }
   var df = deficiencies(s, info), blk = df.filter(function(d){ return d.blocks; }).length, d = s.det;
   var st = d.authorized ? (d.amended ? chip("RE-AUTHORIZATION REQUIRED", "bad") : chip("AUTHORIZED: " + d.authorized.cls, d.authorized.cls === "ELIGIBLE" ? "ok" : "info")) : d.proposed ? chip("PROPOSED: " + d.proposed.cls + " -- NOT YET AUTHORIZED", "warn") : chip("NO DETERMINATION", "warn");
@@ -34040,6 +34273,7 @@ function render(){
     '<div class="erd-tabs">' + ERD_TABS.map(function(t){ return '<button type="button" data-erd-act="tab" data-arg="' + t[0] + '" class="' + (U.tab === t[0] ? 'active' : '') + '">' + t[1] + (t[0] === "defic" && blk ? ' <b style="color:#B42318;">(' + blk + ')</b>' : '') + '</button>'; }).join("") + '</div>';
   var body = {request:tRequest, household:tHousehold, docs:tDocs, invest:tInvest, facts:tFacts, criteria:tCriteria, committee:tCommittee, defic:tDefic, det:tDet, qa:tQa, letter:tLetter, audit:tAudit}[U.tab] || tRequest;
   v.innerHTML = html + '<div class="erd-body">' + body(s, info, df) + '</div>';
+  markAuto(v, s);
   U.msg = "";
 }
 function renderList(){
@@ -34056,8 +34290,7 @@ function recordRef(key){
     L.push(["Disaster", [c.disasterName, c.disasterDate ? mdy(c.disasterDate) : ""].filter(H).join(" -- ")], ["Assistance requested (Committee Review)", cr.assistanceRequested], ["Amount requested", cr.amountRequested], ["Living conditions", (c.damage || {}).livingConditions], ["Damage assessment", (c.damage || {}).damageAssessment]);
     (c.clientStatements || []).slice(-3).forEach(function(x){ L.push(["Client statement " + mdy(x.date), x.clientStatement]); });
   } else { var r = dvApxRec(p.pid, p.k) || {};
-    Object.keys(r.prog || {}).forEach(function(k){ var v = r.prog[k]; if(typeof v === "string" && H(v)) L.push([k, v]); });
-    if(H(r.notes)) L.push(["Notes", r.notes]); }
+    ((apxDef(p.pid) || {}).fields || []).forEach(function(f){ var v = (r.p || {})[f.k]; if(Array.isArray(v)) v = v.join(", "); if(H(v)) L.push([f.label, v]); }); }
   return L;
 }
 function tRequest(s, info){
@@ -34097,7 +34330,7 @@ function tInvest(s){
     btn("discadd", "&#10133; Add discrepancy");
 }
 function tFacts(s){
-  var crit = pcfg(cfg(), s.pid).criteria.filter(function(r){ return !r.draft; }).map(function(r){ return r.name; });
+  var crit = pcfg(cfg(), s.pid).criteria.filter(function(r){ return !r.draft && !r.gone; }).map(function(r){ return r.name; });
   return '<div class="field-note">Each finding states the fact, its evidence and source, how it is supported, the requirement it bears on, and the factual conclusion. Allegations and assumptions are never presented as established facts.</div>' +
     s.facts.map(function(f, i){ return '<div class="erd-card' + (f.draft ? ' erd-draft' : '') + '"><div class="erd-card-h"><b>Finding ' + (i + 1) + '</b> ' + (f.cls ? chip(f.cls, f.cls === ERD_FACT[0] ? "ok" : (f.cls === "Conflicting evidence" || f.cls === "Missing evidence" ? "bad" : "warn")) : '') + (f.draft ? ' ' + chip("AI DRAFT -- NOT ACCEPTED", "warn") + ' ' + btn("accept", "Accept", "primary", "facts:" + f.id, ' style="padding:2px 10px;"') : '') + ' ' + btn("rm", "Remove", "ghost danger", "facts:" + f.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
       fld("Relevant fact", ta("facts." + i + ".fact", f.fact, 40)) + fld("Evidence supporting it", ta("facts." + i + ".evidence", f.evidence, 40)) + fld("Source of the evidence", inp("facts." + i + ".source", f.source)) + '</div><div class="row">' +
@@ -34105,7 +34338,7 @@ function tFacts(s){
     btn("factadd", "&#10133; Add finding of fact");
 }
 function tCriteria(s, info){
-  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; });
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; });
   if(!crit.length) return '<div class="erd-lock">No confirmed requirements for ' + E(info.program) + '. Add them in &#9881; Program Setup (from the official program documentation).</div>';
   return '<div class="field-note">Every applicable requirement is evaluated individually. A requirement cannot be classified as met merely because the client claims to meet it &mdash; &ldquo;Meets requirement&rdquo; needs the verified evidence.</div>' +
     crit.map(function(r, i){ var e = s.crit[r.id] || {};
@@ -34171,7 +34404,7 @@ function renderSetup(){
     '<div class="field-note">Everything here belongs to <b>' + E(dvProgName(pid)) + '</b> only and is never used for any other program. Requirements must come from the official program documentation; each needs its source, section, version and effective date.</div>' +
     (H(rt.text) ? '<details class="erd-ref"><summary><b>This program\'s rules</b> (' + E(rt.src) + ', read only)</summary><div style="white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:6px;">' + E(rt.text) + '</div></details>' : '<div class="erd-lock">No rules entered for this program yet.</div>') +
     '<div style="margin:8px 0;">' + btn("aicrit", U.busy === "crit" ? "AI is reading the rules&hellip;" : "&#10024; AI: Draft requirements from this program's rules", "ai-feature", null, U.busy || !H(rt.text) ? " disabled" : "") + '</div>' +
-    pc.criteria.map(function(r, i){ return '<div class="erd-card' + (r.draft ? ' erd-draft' : '') + '"><div class="erd-card-h"><b>Requirement ' + (i + 1) + '</b> ' + (r.draft ? chip("DRAFT -- NOT CONFIRMED", "warn") + ' ' + btn("rconfirm", "Confirm", "primary", r.id, ' style="padding:2px 10px;"') : chip("CONFIRMED", "ok")) + ' ' + btn("rdel", "Remove", "ghost danger", r.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
+    pc.criteria.map(function(r, i){ return '<div class="erd-card' + (r.draft ? ' erd-draft' : '') + '"><div class="erd-card-h"><b>Requirement ' + (i + 1) + '</b> ' + (r.draft ? chip("DRAFT -- NOT CONFIRMED", "warn") + ' ' + btn("rconfirm", "Confirm", "primary", r.id, ' style="padding:2px 10px;"') : chip("CONFIRMED", "ok")) + (r.auto ? ' ' + chip("FROM PROGRAM RULES", "info") : '') + (r.gone ? ' ' + chip("NO LONGER IN THE RULES -- NOT USED", "warn") : '') + ' ' + btn("rdel", "Remove", "ghost danger", r.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
       fld("Criterion", '<input type="text" data-erd-c="' + i + '.name" value="' + A(r.name) + '">') + fld("Source document", '<input type="text" data-erd-c="' + i + '.source" value="' + A(r.source) + '">') + fld("Section", '<input type="text" data-erd-c="' + i + '.section" value="' + A(r.section) + '">') +
       fld("Version", '<input type="text" data-erd-c="' + i + '.version" value="' + A(r.version) + '">') + fld("Effective date", '<input type="date" data-erd-c="' + i + '.eff" value="' + A(r.eff) + '">') + '</div><div class="row">' + fld("Required standard", '<textarea data-erd-c="' + i + '.standard" style="min-height:40px;">' + E(r.standard) + '</textarea>', true) + '</div></div>'; }).join("") +
     btn("radd", "&#10133; Add requirement") +
@@ -34202,7 +34435,7 @@ function tblP(head, rows){ return '<table class="fema-table" style="width:100%;b
 function para(t){ return H(t) ? '<div style="white-space:pre-wrap;">' + E(t) + '</div>' : '<div><i>Not recorded.</i></div>'; }
 function sec(n, t, b){ return apxFemaSec(n, t, b); }
 function letterSections(s, info, anon){
-  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft; }), d = s.det, df = deficiencies(s, info), ppl = people(info);
+  var pc = pcfg(cfg(), s.pid), crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; }), d = s.det, df = deficiencies(s, info), ppl = people(info);
   var who = function(p){ return anon ? (p.primary ? "Applicant" : (p.rel || "Household member")) + (H(p.dob) ? ", age " + words(calcAge(p.dob)) + " (" + calcAge(p.dob) + ")" + (+calcAge(p.dob) < 18 ? " -- " + ageCat(p.dob) : "") : "") : p.name + " (" + p.rel + ")"; };
   var mname = function(k){ var p = ppl.filter(function(x){ return x.k === k; })[0]; return p ? who(p) : ""; };
   var out = [];
@@ -34288,7 +34521,7 @@ function onInput(e){
   box.innerHTML = hits.length ? hits.map(function(x){ return '<div class="erd-sg" data-erd-act="open" data-arg="' + A(x.key) + '"><b>' + E(x.id) + '</b> &middot; ' + E(x.name) + ' <span class="field-note" style="margin:0;">' + E(x.program) + '</span></div>'; }).join("") : '<div class="erd-sg">No match.</div>';
   box.style.display = "block";
 }
-function rmFrom(key, list, id){ commit(key, function(x){ var arr = list === "cm" ? x.committee.members : list === "md" ? x.defic.manual : x[list]; var i = arr.map(function(z){ return z.id; }).indexOf(id); if(i >= 0){ arr.splice(i, 1); audit(x, "Removed " + list + " entry", ""); if(x.det.authorized) x.det.amended = true; } }); }
+function rmFrom(key, list, id){ commit(key, function(x){ var arr = list === "cm" ? x.committee.members : list === "md" ? x.defic.manual : x[list]; var i = arr.map(function(z){ return z.id; }).indexOf(id); if(i >= 0){ if(arr[i].akey){ x.removed = x.removed || []; x.removed.push(arr[i].akey); } arr.splice(i, 1); audit(x, "Removed " + list + " entry", ""); if(x.det.authorized) x.det.amended = true; } }); }
 function onClick(e){
   var b = e.target.closest && e.target.closest("[data-erd-act]"); if(!b || !inView(b)) return;
   var act = b.getAttribute("data-erd-act"), arg = b.getAttribute("data-arg"), k = U.key;
@@ -34300,7 +34533,7 @@ function onClick(e){
   if(act === "aicrit"){ aiCriteria(U.setupPid || "dcm"); return; }
   if(act === "radd" || act === "rdel" || act === "rconfirm"){ var c = cfg(), pc = pcfg(c, U.setupPid || "dcm");
     if(act === "radd") pc.criteria.push({id:uid("r"), name:"", section:"", standard:"", source:"", version:"", eff:"", draft:false});
-    if(act === "rdel"){ if(!window.confirm("Remove this requirement from the repository? Evaluations already recorded for it stay in each review's history.")) return; pc.criteria = pc.criteria.filter(function(r){ return r.id !== arg; }); }
+    if(act === "rdel"){ if(!window.confirm("Remove this requirement from the repository? Evaluations already recorded for it stay in each review's history.")) return; pc.criteria.forEach(function(r){ if(r.id === arg && r.rkey){ pc.removed = pc.removed || []; pc.removed.push(r.rkey); } }); pc.criteria = pc.criteria.filter(function(r){ return r.id !== arg; }); }
     if(act === "rconfirm") pc.criteria.forEach(function(r){ if(r.id === arg) r.draft = false; });
     cfgSave(c); render(); return; }
   if(!k) return;
@@ -34338,7 +34571,7 @@ function init(){
     '#viewErd .erd-sub{font-size:12px;color:var(--ink-soft,#5C6B7A);margin:4px 0;}#viewErd .erd-ref{background:#F4F7FA;border:1px solid #D8E0E8;border-radius:5px;padding:8px 10px;margin:8px 0;font-size:12.5px;}#viewErd .erd-k{font-weight:700;}' +
     '#viewErd .erd-lock{background:#FFF4D6;border:1px solid #E8C66A;border-radius:5px;padding:8px 10px;margin:8px 0;font-size:13px;}#viewErd .erd-msg{background:#E6F4EA;border:1px solid #9BCBA8;border-radius:6px;padding:8px 10px;margin:6px 0 12px;font-size:13px;}' +
     '#viewErd .erd-sugg{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--line,#D8E0E8);border-top:none;max-height:280px;overflow-y:auto;z-index:60;box-shadow:0 4px 10px rgba(0,0,0,.08);}#viewErd .erd-sg{padding:7px 10px;cursor:pointer;border-bottom:1px solid #EEF2F6;font-size:13px;}#viewErd .erd-sg:hover{background:#F4F7FA;}' +
-    '#viewErd .erd-t{width:100%;border-collapse:collapse;font-size:12.5px;}#viewErd .erd-t td,#viewErd .erd-t th{border:1px solid var(--line,#D8E0E8);padding:4px 6px;vertical-align:top;text-align:left;}#viewErd .erd-t th{background:#F3F4F6;}#viewErd .erd-ck{display:inline-block;margin:2px 12px 2px 0;font-size:12.5px;}#viewErd .erd-ck input{width:auto;margin-right:4px;}';
+    '#viewErd .erd-t{width:100%;border-collapse:collapse;font-size:12.5px;}#viewErd .erd-t td,#viewErd .erd-t th{border:1px solid var(--line,#D8E0E8);padding:4px 6px;vertical-align:top;text-align:left;}#viewErd .erd-t th{background:#F3F4F6;}#viewErd .erd-ck{display:inline-block;margin:2px 12px 2px 0;font-size:12.5px;}#viewErd .erd-ck input{width:auto;margin-right:4px;}#viewErd .erd-auto{display:inline-block;margin-left:4px;padding:0 5px;border-radius:3px;background:#E6F0FA;color:#12355B;font-size:9.5px;font-weight:700;letter-spacing:.04em;vertical-align:middle;}';
   document.head.appendChild(st);
   document.addEventListener("change", onChange);
   document.addEventListener("input", onInput);
