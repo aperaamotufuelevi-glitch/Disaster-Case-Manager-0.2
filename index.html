@@ -33685,11 +33685,11 @@ var ERD_FACT = ["Established fact (verified)","Client-reported","Third-party-rep
 var ERD_AREAS = ["A. Client statements","B. Supporting documentation","C. Household composition","D. Program eligibility criteria","E. Disaster-related circumstances","F. Income and financial information","G. Residency and identity","H. Contradictory or inconsistent information","I. Missing or insufficient evidence","J. Other program-specific requirement"];
 var ERD_HH_ST = ["Listed on the application as a household member","Household member under program definitions","Not a household member under program definitions","Temporarily absent member","Status not yet determined"];
 var ERD_IMPACT = [["ind","The individual's eligibility"],["hh","The household's collective eligibility"],["comp","Household composition"],["inc","Income calculations"],["res","Residency verification"],["dis","Disaster impact verification"],["ben","Benefit calculations"],["oth","Other program requirements"]];
-var ERD_ROLES = ["Disaster Case Manager","Eligibility Review Specialist","Documentation and Verification Specialist","Financial Review Specialist","Housing or Disaster Recovery Specialist","Program Compliance Officer","Quality Assurance Reviewer","Authorized Program Decision-Maker"];
+var ERD_ROLES = ["Eligibility Review Specialist","Documentation and Verification Specialist","Financial Review Specialist","Housing or Disaster Recovery Specialist","Program Compliance Officer","Quality Assurance Reviewer","Authorized Program Decision-Maker"];
 var ERD_DUTIES = ["Reviewed the client's stated needs","Examined the findings of fact","Reviewed household composition","Examined documentation deficiencies","Evaluated each applicable eligibility requirement","Reviewed investigative findings","Identified unresolved questions","Discussed contradictory evidence","Assessed program compliance","Recorded recommendations","Documented any disagreement","Submitted the case for authorized determination"];
 var ERD_YNU = ["Yes","No","Unknown"];
 var ERD_NOTICE = ["Mail","Hand delivered","Email","In person","Other"];
-var ERD_TABS = [["request","1. Client Request"],["household","2. Household"],["docs","3. Documents"],["invest","4. Investigation"],["facts","5. Findings of Fact"],["criteria","6. Criteria"],["committee","7. Committee"],["defic","8. Deficiency Audit"],["det","9. Determination"],["qa","10. Quality Assurance"],["letter","11. Letter & Print"],["audit","Audit Trail"]];
+var ERD_TABS = [["request","1. Client Request"],["household","2. Household"],["docs","3. Documents"],["invest","4. Investigation"],["facts","5. Findings of Fact"],["criteria","6. Criteria"],["present","7. Case Manager Presentation"],["committee","8. Committee Decision"],["defic","9. Deficiency Audit"],["det","10. Determination"],["qa","11. Quality Assurance"],["letter","12. Letters & Print"],["audit","Audit Trail"]];
 var ERD_REQ_FIELDS = [["needs","Client's stated needs"],["assist","Assistance sought (in the client's words)"],["reason","Reason for seeking assistance"],["disaster","Disaster-related circumstances"],["household","Reported household circumstances"],["services","Services or benefits sought"],["explanation","Client's explanation of the situation"],["statements","Supporting statements and evidence"],["dates","Relevant dates and events"]];
 
 var U = {key:"", tab:"request", pid:"", setup:false, setupPid:"dcm", msg:"", busy:""};
@@ -33760,7 +33760,9 @@ function blank(key, info){
 function load(key){
   if(cache[key]) return cache[key];
   var s = null; try{ s = JSON.parse(localStorage.getItem(skey(key)) || "null"); }catch(e){ s = null; }
-  if(!s || s.key !== key) return null; cache[key] = s; return s;
+  if(!s || s.key !== key) return null;
+  s.present = s.present || {date:"", advocacy:"", ask:"", points:"", evidence:"", text:""}; s.committee.said = s.committee.said || "";
+  cache[key] = s; return s;
 }
 /** Transaction: the change is made on a copy and only replaces the saved record if the save succeeds. */
 function commit(key, fn){
@@ -33818,6 +33820,7 @@ function deficiencies(s, info){
   if(!cm.length) add("cm", "No committee review recorded", info.program, "Section 10 -- Community Case Review Committee", "Each committee member's recommendation must be documented.", "Record each reviewer's role, recommendation and reasoning.", "Committee");
   cm.forEach(function(m){ if(!H(m.rec) || !H(m.reason)) add("cmr" + m.id, "Committee recommendation or reasoning missing", (m.role || "Reviewer") + (H(m.name) ? " -- " + m.name : ""), "Section 10", "The committee must not manufacture consensus; each recommendation needs reasoning and evidence.", "Record this reviewer's recommendation and reasoning.", "Committee"); });
   var dmiss = ERD_DUTIES.filter(function(d, i){ return !s.committee.duties[i]; }); if(cm.length && dmiss.length) add("cmd", dmiss.length + " committee responsibilit" + (dmiss.length === 1 ? "y" : "ies") + " not completed", "Committee", "Section 10", "Every committee responsibility must be fulfilled.", "Complete: " + dmiss.join("; ") + ".", "Committee");
+  if(!H((s.present || {}).date)) add("present", "Case manager presentation to the Committee not recorded", info.program, "Section 10 -- Community Case Review", "The case manager presents the case and advocates for the client before the decision-makers.", "Record the date you presented the case (7. Case Manager Presentation).", "Case manager", false);
   if(!H(pc.appeal) && !H(s.det.appeal)) add("appeal", "Reconsideration and appeal procedures not recorded", info.program, "Section 13 -- Section 14 of the letter", "Appeal rights must come from official program documentation.", "Enter the appeal procedures in Program Setup.", "Program administrator");
   if(!s.det.authorized) add("auth", "Determination not authorized", info.program, "Section 10/11 -- Authorized decision-maker", "A recommendation is not a final determination.", "An authorized decision-maker must authorize the determination.", "Authorized decision-maker", false);
   else if(s.det.amended) add("reauth", "Review changed after authorization", info.program, "Section 14", "The authorized determination no longer matches the record.", "Re-authorize the determination.", "Authorized decision-maker");
@@ -34064,6 +34067,8 @@ function subject(key, info){
     o.addr = addrLine(c.addrCur) || addrLine(c.addrPre); o.preAddr = addrLine(c.addrPre);
     o.goals = (c.goals || []).map(function(g){ return {title:g.title || "", agreed:g.dateAgreed || "", due:g.dueDate || g.expirationDate || "", consequence:g.consequence || ""}; });
     o.reviewers = String(cr.reviewers || "").split(/[,;\n]+/).map(function(x){ return x.trim(); }).filter(H);
+    o.cm = {raw:cr.committeeInputRaw || "", outcome:cr.outcome || "", amountAppr:cr.amountApproved || "", date:cr.decisionDate || "", conditions:cr.conditions || "", reviewers:cr.reviewers || ""};
+    var ac = c.addrCur || {}, ap0 = c.addrPre || {}; o.village = ac.village || ap0.village || ""; o.city = ac.city || ap0.city || ""; o.cmName = c.caseManagerName || "";
   } else {
     var r = dvApxRec(p.pid, p.k) || {}, a = r.a || {}, d = apxDef(p.pid) || {};
     o.people.push({name:a.name, dob:a.dob, rel:"Applicant", marital:a.marital || a.maritalStatus, employment:a.employment, disability:a.disability || a.disabled, sex:a.gender || a.sex, income:""});
@@ -34076,6 +34081,9 @@ function subject(key, info){
     o.income = (r.inc || []).filter(function(i){ return parseFloat(i.amt) > 0; }).map(function(i){ return joinH([i.who, i.src || i.source, money2(i.amt) + (H(i.freq) ? " " + i.freq : "")], " -- "); });
     try{ var e = apxEligibility(p.pid, r); o.incomeText = e.text || ""; }catch(x){}
     o.addr = joinH(apxMailBlock(r).slice(1), ", ");
+    var rc = r.committee || {}; o.cm = {raw:rc.raw || "", outcome:rc.outcome || "", amountAppr:rc.amountAppr || "", date:rc.date || "", conditions:rc.conditions || "", reviewers:rc.reviewers || ""};
+    o.reviewers = String(rc.reviewers || "").split(/[,;\n]+/).map(function(x){ return x.trim(); }).filter(H);
+    var ad = r.addr || {}; o.village = ad.village || ""; o.city = ad.city || ""; try{ o.cmName = apxCaseworker(p.pid).name || ""; }catch(e){ o.cmName = ""; }
   }
   return o;
 }
@@ -34188,6 +34196,7 @@ function autoValues(s, info, o){
   var df = deficiencies(s, info).filter(function(x){ return x.blocks && !/^(auth|notice|reauth)$/.test(x.k); });
   v["det.corrective"] = df.length ? df.map(function(x){ return "- " + x.what + (H(x.who) ? " (" + x.who + ")" : "") + ": " + x.need + " -- " + ((s.defic.notes[x.k] || {}).resp || x.resp); }).join("\n") : "";
   try{ var ad = apcLoad(), qa = ad.people.filter(function(p){ return /quality/i.test(p.role || "") && p.status === APC_ST.active; })[0]; if(qa) v["qa.reviewer"] = qa.name; }catch(e){}
+  var pa = presentAuto(s, info, o); Object.keys(pa).forEach(function(k){ v[k] = pa[k]; });
   return v;
 }
 /** Findings of fact built from the record (no AI). Classification follows the documents: verified -> established. */
@@ -34207,9 +34216,9 @@ function autoFacts(s, info, o){
   return f;
 }
 function autoCommittee(o){
-  var out = [];
-  try{ var ad = apcLoad(); ad.people.forEach(function(p){ apcStatus(ad, p); if(p.status === APC_ST.active) out.push({akey:"apc:" + p.id, role:p.role || "", name:p.name || "", resp:apcIsLtr(ad, p.role) ? "Authorized decision-maker (LTR)" : "Committee participant (Authorization Codes)"}); }); }catch(e){}
-  o.reviewers.forEach(function(n){ if(!out.some(function(x){ return String(x.name).toUpperCase() === n.toUpperCase(); })) out.push({akey:"cr:" + n.toUpperCase(), role:"", name:n, resp:"Reviewer named in Committee Review"}); });
+  var out = [], isCm = function(nm){ return H(o.cmName) && String(nm || "").toUpperCase().trim() === String(o.cmName).toUpperCase().trim(); };
+  try{ var ad = apcLoad(); ad.people.forEach(function(p){ apcStatus(ad, p); if(p.status === APC_ST.active && !isCm(p.name)) out.push({akey:"apc:" + p.id, role:p.role || "", name:p.name || "", resp:apcIsLtr(ad, p.role) ? "Authorized decision-maker (LTR)" : "Committee participant (Authorization Codes)"}); }); }catch(e){}
+  o.reviewers.forEach(function(n){ if(isCm(n)) return; if(!out.some(function(x){ return String(x.name).toUpperCase() === n.toUpperCase(); })) out.push({akey:"cr:" + n.toUpperCase(), role:"", name:n, resp:"Reviewer named in Committee Review"}); });
   return out;
 }
 var ERD_FACT_F = ["fact","evidence","source","cls","concl"], ERD_CM_F = ["role","name","resp"];
@@ -34229,7 +34238,7 @@ function autofill(key){
   var s = load(key), info = dvInfo(key); if(!s || !info) return;
   try{ syncProgram(s.pid); }catch(e){ console.error("ERD syncProgram", e); }
   var o = subject(key, info), before = JSON.stringify(s);
-  var copy = JSON.parse(before); copy.auto = copy.auto || {}; copy.removed = copy.removed || [];
+  var copy = JSON.parse(before); copy.auto = copy.auto || {}; copy.removed = copy.removed || []; copy.present = copy.present || {date:"", advocacy:"", ask:"", points:"", evidence:"", text:""}; copy.committee.said = copy.committee.said || "";
   // documents first, so everything that depends on them sees the current statuses
   var v1 = autoValues(copy, info, o);
   Object.keys(v1).forEach(function(p){ if(/^docs\./.test(p)) apply(copy, p, v1[p]); });
@@ -34238,6 +34247,7 @@ function autofill(key){
   Object.keys(copy.auto).forEach(function(p){ if(p in v1 || p in v2) return; var cur = getPath(copy, p); if(cur === copy.auto[p]) setPath(copy, p, typeof cur === "boolean" ? false : ""); delete copy.auto[p]; });
   syncList(copy.facts, autoFacts(copy, info, o), ERD_FACT_F, copy.removed, function(){ return {id:uid("f"), req:"", draft:false}; });
   syncList(copy.committee.members, autoCommittee(o), ERD_CM_F, copy.removed, function(){ return {id:uid("c"), rec:"", reason:"", evidence:"", date:""}; });
+  try{ apply(copy, "present.text", presentationBody(copy, info, o)); }catch(e){ console.error("ERD presentation", e); }
   try{ apply(copy, "det.letterText", letterBody(copy, info)); }catch(e){ console.error("ERD letter", e); }
   if(JSON.stringify(copy) === before) return;
   var core = function(x){ var y = JSON.parse(JSON.stringify(x)); delete y.auto; delete y.audit; delete y.det.letterText; delete y.det.letterAi; return JSON.stringify(y); };
@@ -34249,6 +34259,105 @@ function markAuto(root, s){
   if(!s || !s.auto) return;
   root.querySelectorAll("[data-erd-f]").forEach(function(el){ var p = el.getAttribute("data-erd-f"); if(!(p in s.auto)) return; var cur = getPath(s, p);
     if(String(cur) === String(s.auto[p]) && H(cur)){ var lab = el.closest(".field") ? el.closest(".field").querySelector("label") : null; if(lab && !lab.querySelector(".erd-auto")) lab.insertAdjacentHTML("beforeend", ' <span class="erd-auto" title="Filled automatically from the record. Change it to override; it will then stay as you set it.">AUTO</span>'); } });
+}
+
+/* ---------------------------------- CASE MANAGER PRESENTATION (advocacy) ----------------------------------
+ * The case manager presents and speaks for the client in front of the people who decide. This is the case
+ * manager's own record -- it is never a vote and never part of the determination. Committee-ready output never
+ * shows a name: household members appear by relationship and age in words with the numeral, e.g. "forty-six (46)". */
+var ERD_ADVOCACY = ["Approve as requested","Approve in part","Approve with conditions","Keep pending until the outstanding items are received","Refer to another program","No recommendation"];
+var ERD_OUTCOME_CLS = {"approved":"ELIGIBLE","partially approved":"ELIGIBLE","approved with conditions":"CONDITIONALLY APPROVABLE","conditionally approved":"CONDITIONALLY APPROVABLE","denied":"DENIED","ineligible":"INELIGIBLE","not eligible":"INELIGIBLE",
+  "pending":"PENDING","tabled":"PENDING","deferred":"PENDING","under review":"PENDING","more information needed":"PENDING","referred":"REFERRED","referred to another program":"REFERRED","withdrawn":"WITHDRAWN"};
+function anonPerson(p){ var a = H(p.dob) ? calcAge(p.dob) : ""; return (p.primary ? "the applicant" : "a " + String(p.rel || "household member").toLowerCase()) + (H(a) ? ", age " + words(a) + " (" + a + ")" + (+a < 18 ? " -- " + ageCat(p.dob).toLowerCase() : "") : ""); }
+/** Committee presentation built from the record (no names). Opens with Their Story. */
+function presentationBody(s, info, o){
+  var ppl = people(info), pc = pcfg(cfg(), s.pid), dcm = o.kind === "dcm";
+  var docs = s.docs.filter(function(x){ return !x.gone && x.status !== "Not applicable"; }), ver = docs.filter(function(x){ return x.status === "Verified"; }), rec = docs.filter(function(x){ return ["Received","Pending review","Partially verified"].indexOf(x.status) >= 0; }), need = docs.filter(function(x){ return ["Verified","Received","Pending review","Partially verified"].indexOf(x.status) < 0; });
+  var crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; }), cs = function(st){ return crit.filter(function(r){ return ((s.crit[r.id] || {}).status || "") === st; }); };
+  var line = function(t){ return String(t || "").replace(/\s*\n\s*/g, " ").trim(); };
+  var place = o.village || o.city || "";
+  var L = [], n = 0, S = function(t){ n++; L.push("## " + n + ". " + t); }, UL = function(a){ a = a.filter(H); return a.length ? a.map(function(x){ return "- " + x; }).join("\n") : "Information not provided."; };
+  S("Their Story");
+  var story = "This household of " + words(ppl.length) + " (" + ppl.length + ") -- " + ppl.map(anonPerson).join("; ") + " --" + (H(place) ? " lived in " + (o.village ? "the village of " : "") + place + "." : " is the subject of this case.");
+  if(dcm && (H(o.disaster) || H(o.damage))) story += " " + (H(o.disaster) ? "The household was affected by " + o.disaster + "." : "") + (H(o.damage) ? " Damage reported: " + o.damage + "." : "");
+  if(H(o.living)) story += " Current living conditions: " + line(o.living) + ".";
+  if(o.statements.length) story += " In the household's own words: " + line(o.statements[0].replace(/^\d{2}\/\d{2}\/\d{4}:\s*/, "")) + ".";
+  if(H(s.request.assist)) story += " To recover, the household is asking for " + line(s.request.assist) + ".";
+  L.push(story);
+  S("Assistance Requested"); L.push(UL([line(s.request.assist), H(s.request.needs) ? "Needs: " + line(s.request.needs) : ""]));
+  S("Household Composition"); L.push("Household of " + words(ppl.length) + " (" + ppl.length + "):\n\n" + UL(ppl.map(function(p){ var x = anonPerson(p); return x.charAt(0).toUpperCase() + x.slice(1); })));
+  S(dcm ? "Disaster Impact and Current Living Conditions" : "Circumstances"); L.push(UL([H(o.disaster) ? "Event: " + o.disaster : "", H(o.damage) ? "Damage: " + o.damage : "", H(o.living) ? "Living conditions: " + line(o.living) : "", o.fields.length ? o.fields.join("; ") : ""]));
+  S("Verified Information and Documentation"); L.push(UL(ver.map(function(x){ return x.name + " -- verified" + (H(x.verDate) ? " " + mdy(x.verDate) : ""); }).concat(rec.map(function(x){ return x.name + " -- received, review in progress"; }))));
+  S("Outstanding Items"); L.push(need.length ? UL(need.map(function(x){ return x.name + " -- " + (x.status || "not received").toLowerCase(); })) + (H(s.det.cureDeadline) ? "\n\nDeadline given to the household: " + mdy(s.det.cureDeadline) + "." : "") : "None. All required documents are on file.");
+  S("Other Resources and Duplication of Benefits"); L.push(o.other.length ? UL(o.other) : "No other assistance has been recorded.");
+  S("Program Requirements"); L.push(crit.length ? UL(["Met: " + cs("Meets requirement").length, "Not met: " + cs("Does not meet requirement").length, "Pending verification: " + cs("Pending verification").length, "Not yet determined: " + (cs("Unable to determine").length + cs("").length), "Not applicable: " + cs("Not applicable").length]) : "Program eligibility rule not available in the case file.");
+  S("Case Manager's Recommendation"); L.push(UL([H(s.present.advocacy) ? "I recommend: " + s.present.advocacy + "." : "", H(s.present.points) ? line(s.present.points) : ""]) );
+  return L.join("\n\n").replace(/ -- /g, " — ");
+}
+function presentAuto(s, info, o){
+  var v = {}, ver = s.docs.filter(function(x){ return !x.gone && x.status === "Verified"; }), have = s.docs.filter(function(x){ return !x.gone && ["Received","Pending review","Partially verified"].indexOf(x.status) >= 0; });
+  v["present.ask"] = s.request.assist || "";
+  v["present.points"] = [H(s.request.needs) ? "Needs: " + String(s.request.needs).replace(/\n/g, "; ") : "", o.living ? "Living conditions: " + o.living : "", o.other.length ? "Other assistance: " + o.other.join("; ") : ""].filter(H).join("\n");
+  v["present.evidence"] = ver.map(function(x){ return x.name + " (verified)"; }).concat(have.map(function(x){ return x.name + " (received)"; })).join("\n");
+  v["committee.said"] = o.cm.raw || "";
+  var oc = String(o.cm.outcome || "").toLowerCase().trim(); if(ERD_OUTCOME_CLS[oc]) v["det.cls"] = ERD_OUTCOME_CLS[oc];
+  if(H(o.cm.raw) || H(o.cm.outcome)) v["det.reasons"] = joinH([H(o.cm.outcome) ? "Committee outcome: " + o.cm.outcome + (H(o.cm.date) ? " (" + mdy(o.cm.date) + ")" : "") + (H(o.cm.amountAppr) ? "; amount approved " + money2(o.cm.amountAppr) : "") + "." : "", H(o.cm.conditions) ? "Conditions: " + o.cm.conditions : "", H(o.cm.raw) ? "As recorded from the Committee: " + o.cm.raw : ""], "\n");
+  if(H(o.cm.conditions)) v["det.conditions"] = o.cm.conditions;
+  return v;
+}
+function aiPresentation(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  var p = dvParseKey(key), sys = "", instr = "";
+  var rec = "CASE MANAGER'S PRESENTATION RECORD (from the Eligibility Review):\n" + (s.present.text || "") + "\n\nWhat the case manager is asking the committee to approve: " + (s.present.ask || "") + "\nCase manager's recommendation: " + (s.present.advocacy || "not stated") + "\nKey points: " + (s.present.points || "") + "\nSupporting evidence: " + (s.present.evidence || "");
+  if(p.kind === "dcm"){ sys = DCM_SYSTEM_PROMPT; instr = (QUICK_PROMPTS.committee || "") + "\n\nCASE FILE (JSON):\n" + snapshot(key) + "\n\n" + rec; }
+  else { var r = dvApxRec(p.pid, p.k); if(!r) return; sys = apxSystemPrompt(p.pid, r, "tool");
+    instr = "Prepare the case manager's presentation of this application for the committee that will decide it. The case manager presents and advocates for the applicant; the case manager does not decide. Open with a short narrative titled \"Their Story\" built only from documented or applicant-reported facts, then the structured case details and the case manager's recommendation. Never write any person's name -- refer to people by relationship and age, with ages written in words and the numeral in parentheses (for example \"forty-six (46)\"). Use the application number as the identifier.\n\n" + rec; }
+  instr += "\n\nUse numbered section headings written \"## 1. Title\" and subsections \"### 1.1 Title\". No tables. Do not invent anything not in the record.";
+  aiBusy(true, "present");
+  apxAiCall(sys, [{type:"text", text:instr}], 8000).then(function(t){
+    t = String(t || "").trim(); if(!H(t)) throw new Error("The AI reply was empty. Nothing was changed.");
+    commit(key, function(x){ x.present.text = t; x.present.ai = now(); audit(x, "AI presentation written", "Case Manager Presentation for the Committee drafted by the AI -- review before presenting"); });
+    U.msg = "&#127908; The Case Manager Presentation for the Committee is ready below. Review it before presenting."; aiBusy(false);
+  }).catch(function(e){ aiBusy(false); alert(e.message || e); });
+}
+function printPresentation(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  var o = subject(key, info), body = H(s.present.text) ? s.present.text : presentationBody(s, info, o), ppl = people(info);
+  var html = '<style>.erd-cl .fema-section-num{background:#E6E6E6 !important;color:#000 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.erd-cl .asst-h{border-bottom:none !important;}</style><div class="erd-cl">' + apxOrgLetterhead() +
+    '<div class="fema-fouo">CONFIDENTIAL &mdash; FOR COMMITTEE REVIEW ONLY &mdash; NO NAMES</div><div class="fema-title-block"><h1>CASE MANAGER PRESENTATION FOR THE COMMITTEE</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; Household of ' + words(ppl.length) + ' (' + ppl.length + ')' + (H(s.present.date) ? ' &middot; Presented ' + mdy(s.present.date) : '') + '</div></div>' +
+    scrubNames('<div class="letter-body">' + renderLetter(body) + '</div>', info) +
+    '<div style="margin-top:22px;font-family:Arial,Helvetica,sans-serif;font-size:10pt;">Presented by the Case Manager' + (H(s.present.date) ? ' on ' + mdy(s.present.date) : '') + '. The Case Manager presents and advocates for the household; the determination is made by the Committee.</div></div>';
+  apxGo(html, "portrait");
+}
+function tPresent(s, info){
+  var o = subject(s.key, info);
+  return '<div class="field-note">This is <b>your</b> part as the case manager: you present the case and speak for your client in front of the people who decide. It is not a vote and is never part of the determination. Everything below is filled from the case; the presentation never shows a name.</div><div class="row">' +
+    fld("Presented to the Committee on", inp("present.date", s.present.date, "date")) + fld("Your recommendation as the client's advocate", sel('data-erd-f="present.advocacy"', ERD_ADVOCACY, s.present.advocacy)) + '</div><div class="row">' +
+    fld("What you are asking the Committee to approve", ta("present.ask", s.present.ask, 50), true) + fld("Key points you raise for your client", ta("present.points", s.present.points, 70), true) + fld("Supporting evidence", ta("present.evidence", s.present.evidence, 60), true) + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">' + btn("aipresent", U.busy === "present" ? "AI is preparing the presentation&hellip;" : "&#127908; Case Manager Presentation for the Committee", "primary ai-feature", null, U.busy ? " disabled" : "") + btn("printpresent", "&#128438; Print Presentation for the Committee (no names)") + btn("presentreset", "Reset to Automatic Presentation", "ghost") + '</div>' +
+    '<div class="fpgx-noformat">' + fld("Presentation (opens with Their Story; ## for sections, ### for subsections)", ta("present.text", s.present.text, 380), true) + '</div>';
+}
+
+/** AI reads what the case manager recorded from the decision-makers and drafts each decision-maker's recommendation
+ *  (only those actually stated) plus the conclusion and reasons. Drafts must be accepted; nothing is invented. */
+function aiCommittee(key){
+  var s = load(key), info = dvInfo(key); if(!s || !info) return;
+  var o = subject(key, info), said = s.committee.said || o.cm.raw;
+  if(!H(said) && !H(o.cm.outcome)){ alert("Record what the decision-makers said or decided first (here, or in the Committee Review tab)."); return; }
+  aiBusy(true, "committee");
+  apxAiCall(aiRules(), [{type:"text", text:"PROGRAM: " + info.program + "\nWHAT THE DECISION-MAKERS SAID / DECIDED (recorded by the case manager):\n" + (said || "") + "\n\nRECORDED OUTCOME: " + (o.cm.outcome || "not recorded") + (H(o.cm.date) ? " on " + mdy(o.cm.date) : "") + (H(o.cm.amountAppr) ? "; amount approved " + money2(o.cm.amountAppr) : "") + (H(o.cm.conditions) ? "; conditions: " + o.cm.conditions : "") + "\nREVIEWERS LISTED: " + (o.cm.reviewers || "none") +
+    "\n\nFrom this record only, list each decision-maker whose recommendation or vote is actually stated, and draft the conclusion and reasons of their decision. The case manager is NOT a decision-maker -- never list the case manager. Never invent a person, a vote or a reason. Reply with ONE JSON object only: {\"members\":[{\"role\":\"role as stated or empty\",\"name\":\"name as stated or empty\",\"rec\":\"one of: " + ERD_CLASS.join(" / ") + "\",\"reason\":\"their reasoning as recorded\"}],\"conclusion\":\"how the decision-makers reached the outcome\",\"reasons\":\"the reasons for the decision as recorded\"}"}], 3000).then(function(t){
+    var j = apxJson(t); if(!j) throw new Error("The AI reply could not be read. Nothing was changed.");
+    var nm = 0;
+    commit(key, function(x){
+      (j.members || []).forEach(function(mm){ if(!H(mm.name) && !H(mm.role)) return; nm++; x.committee.members.push({id:uid("c"), role:mm.role || "", name:mm.name || "", resp:"Decision-maker (from the recorded decision)", rec:ERD_CLASS.indexOf(mm.rec) >= 0 ? mm.rec : "", reason:mm.reason || "", evidence:"", date:o.cm.date || "", draft:true}); });
+      if(H(j.conclusion) && (!H(x.det.conclusion) || x.det.conclusion === (x.auto || {})["det.conclusion"])) x.det.conclusion = String(j.conclusion);
+      if(H(j.reasons)) x.det.reasons = String(j.reasons);
+      if(x.det.authorized) x.det.amended = true;
+      audit(x, "AI filled from the recorded decision", nm + " decision-maker recommendation(s) drafted; conclusion and reasons drafted");
+    });
+    U.msg = "&#9998; Filled from what you recorded: " + nm + " decision-maker recommendation(s) as DRAFTS (accept each), plus the conclusion and reasons."; aiBusy(false);
+  }).catch(function(e){ aiBusy(false); alert(e.message || e); });
 }
 
 /* ---------------------------------- rendering ---------------------------------- */
@@ -34272,7 +34381,7 @@ function render(){
   var html = top + '<div class="erd-banner">Currently Working On: ' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + (H(info.name) ? ' &middot; ' + E(info.name) : '') + ' &nbsp; ' + st + ' ' + (blk ? chip(blk + " BLOCKING DEFICIENC" + (blk === 1 ? "Y" : "IES"), "bad") : chip("NO BLOCKING DEFICIENCIES", "ok")) + ' ' + btn("close", "Close", "ghost", null, ' style="float:right;padding:3px 10px;"') + '</div>' +
     (H(rt.text) ? '<div class="field-note" style="margin:-6px 0 10px;">Governing authority for this review: <b>' + E(rt.src) + '</b> (' + E(info.program) + ' only).</div>' : '<div class="erd-lock"><b>Determination suspended:</b> ' + E(info.program) + ' has no rules entered. ' + (s.pid === "dcm" ? "Enter them in Settings &gt; Governing Rules / Eligibility Criteria." : "Enter them in that program's Rules &amp; Guidelines tab.") + '</div>') +
     '<div class="erd-tabs">' + ERD_TABS.map(function(t){ return '<button type="button" data-erd-act="tab" data-arg="' + t[0] + '" class="' + (U.tab === t[0] ? 'active' : '') + '">' + t[1] + (t[0] === "defic" && blk ? ' <b style="color:#B42318;">(' + blk + ')</b>' : '') + '</button>'; }).join("") + '</div>';
-  var body = {request:tRequest, household:tHousehold, docs:tDocs, invest:tInvest, facts:tFacts, criteria:tCriteria, committee:tCommittee, defic:tDefic, det:tDet, qa:tQa, letter:tLetter, audit:tAudit}[U.tab] || tRequest;
+  var body = {request:tRequest, household:tHousehold, docs:tDocs, invest:tInvest, facts:tFacts, criteria:tCriteria, present:tPresent, committee:tCommittee, defic:tDefic, det:tDet, qa:tQa, letter:tLetter, audit:tAudit}[U.tab] || tRequest;
   v.innerHTML = html + '<div class="erd-body">' + body(s, info, df) + '</div>';
   markAuto(v, s);
   U.msg = "";
@@ -34353,12 +34462,14 @@ function tCommittee(s, info){
   try{ if(p.kind === "dcm"){ var c = dvDcmCase(p.caseId) || {}, cr = c.committeeReview || {}; ex = [["Outcome", cr.outcome], ["Decision date", mdy(cr.decisionDate)], ["Reviewers", cr.reviewers], ["Conditions", cr.conditions]].filter(function(x){ return H(x[1]); }).map(function(x){ return E(x[0]) + ": " + E(x[1]); }).join(" &middot; "); }
     else { var r = dvApxRec(p.pid, p.k) || {}, cm = r.committee || {}; ex = Object.keys(cm).filter(function(k){ return typeof cm[k] === "string" && H(cm[k]); }).map(function(k){ return E(k) + ": " + E(cm[k]); }).join(" &middot; "); } }catch(e){}
   var cm2 = s.committee;
-  return '<div class="field-note">Each reviewer\'s recommendation is recorded with its reasoning and the evidence relied on. Consensus is never manufactured; disagreement is documented. A committee recommendation is not an official determination.</div>' +
+  return '<div class="field-note">This step belongs to <b>the people who make the decision</b> &mdash; not the case manager (your advocacy is in 7. Case Manager Presentation). Write down what the decision-makers said and decided; the AI fills the decision from what you recorded. Each decision-maker\'s recommendation is recorded with its reasoning. Consensus is never manufactured; disagreement is documented.</div>' +
+    '<div class="fpgx-noformat">' + fld("What the decision-makers said / decided (as you recorded it)", ta("committee.said", cm2.said, 110), true) + '</div>' +
+    '<div style="margin:6px 0 10px;">' + btn("aicommittee", U.busy === "committee" ? "AI is reading what you recorded&hellip;" : "&#10024; AI: Fill the Decision from What Was Recorded", "ai-feature", null, U.busy ? " disabled" : "") + '</div>' +
     (ex ? '<div class="erd-ref"><b>Committee Review tab already shows</b> (read only): ' + ex + '</div>' : '') +
-    (cm2.members || []).map(function(m, i){ return '<div class="erd-card"><div class="erd-card-h"><b>Reviewer ' + (i + 1) + '</b> ' + (m.rec ? chip("RECOMMENDS: " + m.rec, "info") : chip("NO RECOMMENDATION", "warn")) + ' ' + btn("rm", "Remove", "ghost danger", "cm:" + m.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
-      fld("Role", sel('data-erd-f="committee.members.' + i + '.role"', ERD_ROLES, m.role)) + fld("Name", inp("committee.members." + i + ".name", m.name)) + fld("Defined responsibility", inp("committee.members." + i + ".resp", m.resp)) + fld("Recommendation", sel('data-erd-f="committee.members.' + i + '.rec"', ERD_CLASS, m.rec)) + fld("Date", inp("committee.members." + i + ".date", m.date, "date")) + '</div><div class="row">' +
+    (cm2.members || []).map(function(m, i){ return '<div class="erd-card' + (m.draft ? ' erd-draft' : '') + '"><div class="erd-card-h"><b>Decision-maker ' + (i + 1) + '</b> ' + (m.rec ? chip("RECOMMENDS: " + m.rec, "info") : chip("NO RECOMMENDATION", "warn")) + (m.draft ? ' ' + chip("AI DRAFT -- NOT ACCEPTED", "warn") + ' ' + btn("accept", "Accept", "primary", "cm:" + m.id, ' style="padding:2px 10px;"') : '') + ' ' + btn("rm", "Remove", "ghost danger", "cm:" + m.id, ' style="padding:2px 8px;"') + '</div><div class="row">' +
+      fld("Role", sel('data-erd-f="committee.members.' + i + '.role"', ERD_ROLES.indexOf(m.role) < 0 && H(m.role) ? ERD_ROLES.concat([m.role]) : ERD_ROLES, m.role)) + fld("Name", inp("committee.members." + i + ".name", m.name)) + fld("Defined responsibility", inp("committee.members." + i + ".resp", m.resp)) + fld("Recommendation", sel('data-erd-f="committee.members.' + i + '.rec"', ERD_CLASS, m.rec)) + fld("Date", inp("committee.members." + i + ".date", m.date, "date")) + '</div><div class="row">' +
       fld("Reasoning", ta("committee.members." + i + ".reason", m.reason, 45)) + fld("Supporting evidence relied on", ta("committee.members." + i + ".evidence", m.evidence, 45)) + '</div></div>'; }).join("") +
-    btn("cmadd", "&#10133; Add reviewer") +
+    btn("cmadd", "&#10133; Add decision-maker") +
     '<fieldset style="margin-top:12px;"><legend>Committee responsibilities</legend>' + ERD_DUTIES.map(function(d, i){ return '<label class="erd-ck" style="display:block;"><input type="checkbox" data-erd-f="committee.duties.' + i + '"' + (cm2.duties[i] ? ' checked' : '') + '> ' + (i + 1) + '. ' + E(d) + '</label>'; }).join("") + '</fieldset>' +
     '<div class="row">' + fld("Unresolved questions", ta("committee.questions", cm2.questions, 55)) + fld("Disagreements (who, on what, why)", ta("committee.disagree", cm2.disagree, 55)) + '</div>';
 }
@@ -34566,7 +34677,10 @@ function letterBody(s, info){
   else { SS("Requirements Met", cl(["Meets requirement"])); SS("Requirements Not Met", cl(["Does not meet requirement"])); SS("Requirements Not Yet Determined", cl(["Unable to determine","Pending verification",""])); SS("Requirements That Do Not Apply", cl(["Not applicable"])); }
   // 9
   var cm = (s.committee.members || []).filter(function(m){ return H(m.rec); });
+  var oo = subject(s.key, info);
   S("Committee Review");
+  SS("Presentation of Your Case", H((s.present || {}).date) ? "Your case manager" + (H(cmName) ? ", " + cmName + "," : "") + " presented your case to the Committee on " + mdy(s.present.date) + "." : "Your case has not yet been presented to the Committee.");
+  SS("The Committee's Decision as Recorded", H(oo.cm.outcome) ? UL(["Outcome: " + oo.cm.outcome, H(oo.cm.date) ? "Decision date: " + mdy(oo.cm.date) : "", H(oo.cm.amountAppr) ? "Amount approved: " + money2(oo.cm.amountAppr) : "", H(oo.cm.conditions) ? "Conditions: " + line(oo.cm.conditions) : ""]) : "The Committee has not yet recorded a decision.");
   SS("Committee Recommendations", cm.length ? "The recommendations of the Committee's reviewers were as follows:\n\n" + UL(cm.map(function(m){ return (m.role || "Committee member") + ": " + m.rec + (H(m.reason) ? " -- " + line(m.reason) : ""); })) : "Your case has not yet been reviewed by the committee.");
   SS("Differing Views and Unresolved Questions", H(s.committee.disagree) || H(s.committee.questions) ? UL([H(s.committee.disagree) ? "Committee members did not all agree. Their differing views were considered before the determination was made." : "", H(s.committee.questions) ? "Questions still to be resolved: " + line(s.committee.questions) : ""]) : "None.");
   // 10
@@ -34745,9 +34859,13 @@ function onClick(e){
   if(act === "cmadd"){ commit(k, function(x){ x.committee.members.push({id:uid("c"), role:"", name:"", resp:"", rec:"", reason:"", evidence:"", date:""}); }); render(); return; }
   if(act === "mdadd"){ commit(k, function(x){ x.defic.manual.push({id:uid("m"), what:"", who:"", req:"", why:"", need:"", resp:"", blocks:"Yes", resolved:"No"}); }); render(); return; }
   if(act === "rm"){ var pp = String(arg).split(":"); if(!window.confirm("Remove this entry?")) return; rmFrom(k, pp[0], pp[1]); render(); return; }
-  if(act === "accept"){ var q = String(arg).split(":"); commit(k, function(x){ x[q[0]].forEach(function(z){ if(z.id === q[1]){ z.draft = false; audit(x, "Accepted AI draft", (z.conflict || z.fact || "").slice(0, 120)); } }); }); render(); return; }
+  if(act === "accept"){ var q = String(arg).split(":"); commit(k, function(x){ (q[0] === "cm" ? x.committee.members : x[q[0]]).forEach(function(z){ if(z.id === q[1]){ z.draft = false; audit(x, "Accepted AI draft", (z.conflict || z.fact || "").slice(0, 120)); } }); }); render(); return; }
   if(act === "aireview"){ aiReview(k); return; }
   if(act === "aiwrite"){ aiWrite(k); return; }
+  if(act === "aipresent"){ aiPresentation(k); return; }
+  if(act === "printpresent"){ printPresentation(k); return; }
+  if(act === "aicommittee"){ aiCommittee(k); return; }
+  if(act === "presentreset"){ if(!window.confirm("Replace the presentation with the automatic one built from the case? Your edits to it will be lost.")) return; commit(k, function(x){ x.present.text = ""; if(x.auto) delete x.auto["present.text"]; audit(x, "Presentation reset to automatic", ""); }); render(); return; }
   if(act === "propose"){ propose(k); return; }
   if(act === "authorize"){ authorize(k); return; }
   if(act === "printletter"){ printLetter(k); return; }
