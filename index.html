@@ -34359,7 +34359,7 @@ function renderPro(md){
       open = true;
       if(/their story/i.test(title) && H(rest)){ out += '<div class="pro-story">' + E(rest).replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>") + '</div>'; return; }
     } else out += '<h3>' + E(head.slice(4).trim()) + '</h3>';
-    if(H(rest)) out += mdToHtml(rest);
+    if(H(rest)) out += colorize(mdToHtml(rest));
   });
   if(open) out += '</section>';
   return out;
@@ -34372,12 +34372,14 @@ function printPresentation(key){
   var amt = H(o.amount) ? money2(o.amount) : (H(o.cm.amountReq) ? money2(o.cm.amountReq) : "Not stated");
   var meta = [["Program", info.program], [info.idLabel, info.id], ["Household", words(ppl.length).replace(/^./, function(c){ return c.toUpperCase(); }) + " (" + ppl.length + ")"],
     ["Presented", H(s.present.date) ? mdy(s.present.date) : "Not yet presented"], ["Prepared by", "Case Manager" + (H(o.cmName) ? " — " + o.cmName : "")], ["Application date", H(info.intake) ? mdy(info.intake) : "—"]];
-  var glance = [[amt, "Assistance requested", amt.length > 12], [String(ppl.length), "Household members"], [ver + " / " + docs.length, "Documents verified"], [crit.length ? met + " / " + crit.length : "—", "Requirements met"], [s.present.advocacy || "Not stated", "Case manager recommends", true]];
-  var html = ERD_PRO_CSS + '<div class="erd-pro">' + apxOrgLetterhead() +
+  var notMet = crit.filter(function(r){ return (s.crit[r.id] || {}).status === "Does not meet requirement"; }).length;
+  var glance = [[amt, "Assistance requested", amt.length > 12, ""], [String(ppl.length), "Household members", false, ""], [ver + " / " + docs.length, "Documents verified", false, docs.length && ver === docs.length ? "g-ok" : (ver ? "g-wait" : "g-bad")],
+    [crit.length ? met + " / " + crit.length : "—", "Requirements met", false, notMet ? "g-bad" : (crit.length && met === crit.length ? "g-ok" : "g-wait")], [s.present.advocacy || "Not stated", "Case manager recommends", true, "g-gold"]];
+  var html = ERD_PRO_CSS + ERD_COLOR_CSS + '<div class="erd-pro erd-col">' + apxOrgLetterhead() +
     '<div class="pro-kicker">Committee Review &middot; Case Presentation</div><h1 class="pro-title">Case Manager Presentation for the Committee</h1>' +
     '<div class="pro-conf">Confidential &mdash; for committee review only &mdash; no names are shown</div>' +
     '<div class="pro-meta">' + meta.map(function(x){ return '<div><span class="k">' + E(x[0]) + '</span><span class="v">' + E(x[1]) + '</span></div>'; }).join("") + '</div>' +
-    '<div class="pro-glance">' + glance.map(function(x){ return '<div><span class="n' + (x[2] ? ' sm' : '') + '">' + E(x[0]) + '</span><span class="l">' + E(x[1]) + '</span></div>'; }).join("") + '</div>' +
+    '<div class="pro-glance">' + glance.map(function(x){ return '<div class="' + (x[3] || '') + '"><span class="n' + (x[2] ? ' sm' : '') + '">' + E(x[0]) + '</span><span class="l">' + E(x[1]) + '</span></div>'; }).join("") + '</div>' +
     scrubNames(renderPro(body), info) +
     '<div class="pro-sign">Presented by the Case Manager' + (H(s.present.date) ? ' on ' + mdy(s.present.date) : '') + '. The Case Manager presents and advocates for the household; the determination is made by the Committee.</div>' +
     '<div class="pro-foot"><span>' + E(info.idLabel) + ' ' + E(info.id) + ' &nbsp;&middot;&nbsp; Confidential committee document</span><span>Printed ' + longDate() + '</span></div></div>';
@@ -34413,6 +34415,70 @@ function aiCommittee(key){
     U.msg = "&#9998; Filled from what you recorded: " + nm + " decision-maker recommendation(s) as DRAFTS (accept each), plus the conclusion and reasons."; aiBusy(false);
   }).catch(function(e){ aiBusy(false); alert(e.message || e); });
 }
+
+/* ---------------------------------- COLOR THEME for this tab's printouts ----------------------------------
+ * Bold, professional colors: navy (the system's own color) for headings and structure; green = verified / met;
+ * red = missing / not met / denied; amber = pending / under review. Printed with exact colors. */
+var ERD_C = {navy:"#12355B", navy2:"#1F4E85", gold:"#C8962E", green:"#1E7B34", red:"#B42318", amber:"#B26A00", tint:"#EAF1F8", gtint:"#E8F4EC", rtint:"#FBEAEA", atint:"#FFF4DE"};
+var ERD_COLOR_CSS = '<style>' +
+  '.erd-col,.erd-col *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}' +
+  '.erd-col .fema-section-num{background:' + ERD_C.navy + ' !important;color:#fff !important;}' +
+  '.erd-col .fema-section-head{border-bottom:2pt solid ' + ERD_C.navy + ' !important;}' +
+  '.erd-col .fema-section-title{color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col .fema-subhead{color:' + ERD_C.navy2 + ' !important;border-left:3pt solid ' + ERD_C.gold + ';padding-left:6px;}' +
+  '.erd-col .fema-data-table th,.erd-col table.fema-table th{background:' + ERD_C.navy + ' !important;color:#fff !important;}' +
+  '.erd-col .fema-fouo{color:' + ERD_C.red + ' !important;border-color:' + ERD_C.red + ' !important;font-weight:800;}' +
+  '.erd-col .fema-title-block h1{color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col .letter-accent-bar{background:' + ERD_C.navy + ' !important;border-top-color:' + ERD_C.gold + ' !important;}' +
+  '.erd-col .letter-caseinfo-box .cib-head{background:' + ERD_C.navy + ' !important;color:#fff !important;-webkit-text-fill-color:#fff !important;padding:5px 8px !important;}' +
+  '.erd-col .letter-caseinfo-box{border-color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col .letter-cm-card{border-color:' + ERD_C.navy + ' !important;background:' + ERD_C.tint + ' !important;}.erd-col .letter-cm-card .cmc-head{color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col .letter-footerbar{border-top-color:' + ERD_C.navy + ' !important;}.erd-col .letter-footerbar .lfb-head{color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col .erd-status{display:block;padding:7px 12px;margin:10px 0 14px;font-weight:800;letter-spacing:.04em;border-left:5pt solid;}' +
+  '.erd-col .st-ok{color:' + ERD_C.green + ';}.erd-col .st-bad{color:' + ERD_C.red + ';font-weight:700;}.erd-col .st-wait{color:' + ERD_C.amber + ';font-weight:700;}' +
+  '.erd-col .erd-status.st-ok{background:' + ERD_C.gtint + ';border-color:' + ERD_C.green + ';}.erd-col .erd-status.st-bad{background:' + ERD_C.rtint + ';border-color:' + ERD_C.red + ';}.erd-col .erd-status.st-wait{background:' + ERD_C.atint + ';border-color:' + ERD_C.amber + ';}.erd-col .erd-status.st-info{background:' + ERD_C.tint + ';border-color:' + ERD_C.navy + ';color:' + ERD_C.navy + ';}' +
+  /* presentation */
+  '.erd-col.erd-pro .pro-kicker{color:' + ERD_C.gold + ' !important;}' +
+  '.erd-col.erd-pro .pro-title{color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col.erd-pro .pro-conf{color:' + ERD_C.red + ' !important;font-weight:700;border-color:' + ERD_C.red + ' !important;}' +
+  '.erd-col.erd-pro .pro-meta{background:' + ERD_C.tint + ' !important;border-top:3pt solid ' + ERD_C.navy + ';}' +
+  '.erd-col.erd-pro .pro-meta .k{color:' + ERD_C.navy2 + ' !important;font-weight:700;}' +
+  '.erd-col.erd-pro .pro-glance{border:none !important;gap:8px;}' +
+  '.erd-col.erd-pro .pro-glance div{border:none !important;border-top:4pt solid ' + ERD_C.navy + ' !important;background:#F7F9FC;}' +
+  '.erd-col.erd-pro .pro-glance .n{color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col.erd-pro .pro-glance div.g-ok{border-top-color:' + ERD_C.green + ' !important;background:' + ERD_C.gtint + ';}.erd-col.erd-pro .pro-glance div.g-ok .n{color:' + ERD_C.green + ' !important;}' +
+  '.erd-col.erd-pro .pro-glance div.g-bad{border-top-color:' + ERD_C.red + ' !important;background:' + ERD_C.rtint + ';}.erd-col.erd-pro .pro-glance div.g-bad .n{color:' + ERD_C.red + ' !important;}' +
+  '.erd-col.erd-pro .pro-glance div.g-wait{border-top-color:' + ERD_C.amber + ' !important;background:' + ERD_C.atint + ';}.erd-col.erd-pro .pro-glance div.g-wait .n{color:' + ERD_C.amber + ' !important;}' +
+  '.erd-col.erd-pro .pro-glance div.g-gold{border-top-color:' + ERD_C.gold + ' !important;}' +
+  '.erd-col.erd-pro .pro-sec h2{background:' + ERD_C.navy + ' !important;color:#fff !important;border:none !important;padding:6px 10px !important;border-radius:2px;}' +
+  '.erd-col.erd-pro .pro-sec h2 .num{color:' + ERD_C.gold + ' !important;}' +
+  '.erd-col.erd-pro .pro-sec h3{color:' + ERD_C.navy2 + ' !important;border-left:3pt solid ' + ERD_C.gold + ';padding-left:6px;}' +
+  '.erd-col.erd-pro .pro-story{border-left:4pt solid ' + ERD_C.gold + ' !important;background:' + ERD_C.tint + ';padding:10px 14px !important;}' +
+  '.erd-col.erd-pro .pro-sign{border-top:2pt solid ' + ERD_C.navy + ' !important;}' +
+  '.erd-col.erd-pro .pro-foot{color:' + ERD_C.navy + ' !important;}' +
+  '</style>';
+/** Colors status words in the text of a printed document (never inside tags). */
+function colorize(html){
+  var rules = [
+    [/\b(0 of \d+ (?:document\(s\) )?verified|0 \/ \d+|not met|not received|missing|could not be accepted|expired or out of date|expired|invalid|denied|ineligible|not eligible|rejected|information or documentation is missing)\b/gi, "st-bad"],
+    [/\b(pending verification|awaiting verification|verification is pending|not yet determined|not yet decided|review in progress|under review|pending|not yet verified|not yet authorized|not yet presented|incomplete)\b/gi, "st-wait"],
+    [/\b(received and verified|verified by documentation|verified|meets requirement|met|approved|eligible|authorized)\b/gi, "st-ok"]];
+  return String(html).replace(/>([^<]+)</g, function(all, txt){
+    var marks = []; // protect earlier matches from later rules
+    rules.forEach(function(r){ txt = txt.replace(r[0], function(m){ marks.push('<span class="' + r[1] + '">' + m + '</span>'); return "\u0001" + (marks.length - 1) + "\u0002"; }); });
+    txt = txt.replace(/\u0001(\d+)\u0002/g, function(x, i){ return marks[+i]; });
+    return ">" + txt + "<";
+  });
+}
+function statusClass(cls, text){
+  var t = String(text || cls || "").toUpperCase();
+  if(/DENIED|INELIGIBLE|NOT MET/.test(t)) return "st-bad";
+  if(/PENDING|PROPOSED|REVIEW|POTENTIALLY/.test(t)) return "st-wait";
+  if(/ELIGIBLE|APPROVED/.test(t)) return "st-ok";
+  return "st-info";
+}
+
+function erdGoColor(html, orient){ apxGo(ERD_COLOR_CSS + '<div class="erd-col">' + colorize(html) + '</div>', orient || "portrait"); }
 
 /* ---------------------------------- rendering ---------------------------------- */
 function subjects(){ var list = dvAllSubjects(); return U.pid ? list.filter(function(x){ return dvParseKey(x.key).pid === U.pid; }) : list; }
@@ -34777,7 +34843,7 @@ function renderLetter(md){
     } else {
       out += '<div class="fema-subhead">' + E(head.slice(4).trim()) + '</div>';
     }
-    if(H(rest)) out += mdToHtml(rest);
+    if(H(rest)) out += colorize(mdToHtml(rest));
   });
   if(open) out += '</div></div>';
   return out;
@@ -34809,12 +34875,12 @@ function printLetter(key){
   var p = dvParseKey(key), d = s.det, org = {}; try{ org = currentOrgProfile() || {}; }catch(e){}
   var official = d.authorized && !d.amended, cw = caseManagerFor(key, info), rc = recipient(key, info), today = longDate(), body = H(d.letterText) ? d.letterText : letterBody(s, info);
   var c = p.kind === "dcm" ? (dvDcmCase(p.caseId) || {}) : {}, orgName = H(org.name) ? org.name : (c.caseManagerOrg || "");
-  var html = '<style>.erd-cl .asst-h{border-bottom:none !important;padding-bottom:0 !important;}.erd-cl .fema-section-num{background:#E6E6E6 !important;color:#000 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.erd-cl .fema-section-body{font-size:10.5pt;}.erd-cl .fema-subhead{margin:10px 0 4px;}.erd-cl .erd-cl-mark{text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:800;letter-spacing:.08em;margin:0 0 12px;}.erd-cl .erd-cl-cert{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:2.1;margin-top:22px;break-inside:avoid;page-break-inside:avoid;}</style><div class="erd-cl">';
+  var html = ERD_COLOR_CSS + '<style>.erd-cl .asst-h{border-bottom:none !important;padding-bottom:0 !important;}.erd-cl .fema-section-body{font-size:10.5pt;}.erd-cl .fema-subhead{margin:10px 0 4px;}.erd-cl .erd-cl-mark{text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:800;letter-spacing:.08em;margin:0 0 12px;}.erd-cl .erd-cl-cert{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:2.1;margin-top:22px;break-inside:avoid;page-break-inside:avoid;}</style><div class="erd-cl erd-col">';
   // letterhead: logo + business information, then the accent bar
   html += '<div class="letter-letterhead">' + (H(org.logoDataUrl) ? '<img class="letter-letterhead-logo" src="' + org.logoDataUrl + '" alt="Organization logo">' : '') + '<div class="letter-letterhead-info">' +
     (H(orgName) ? '<div class="lh-name">' + E(orgName) + '</div>' : '') + (H(org.address) ? '<div class="lh-row">' + E(org.address) + '</div>' : '') + (H(org.phone) ? '<div class="lh-row">' + E(org.phone) + '</div>' : '') +
     ([org.email, org.website].filter(H).length ? '<div class="lh-row">' + E([org.email, org.website].filter(H).join("   ·   ")) + '</div>' : '') + '</div></div><div class="letter-accent-bar"></div>';
-  if(!official) html += '<div class="erd-cl-mark">PROPOSED &mdash; NOT AN OFFICIAL DETERMINATION</div>';
+  if(!official) html += '<div class="erd-cl-mark" style="color:' + ERD_C.red + ';">PROPOSED &mdash; NOT AN OFFICIAL DETERMINATION</div>';
   // date + recipient, Case Information box
   html += '<div class="letter-topgrid"><div class="letter-recipient-block"><div class="letter-date">' + today + '</div><div class="letter-recipient"><span class="lr-name">' + E(rc.lines[0] || "") + '</span>' + (rc.lines.length > 1 ? '<br>' + rc.lines.slice(1).map(E).join("<br>") : '') + '</div></div>' +
     '<div class="letter-caseinfo-box"><div class="cib-head">' + (p.kind === "dcm" ? "Case Information" : "Application Information") + '</div><table>' +
@@ -34822,7 +34888,7 @@ function printLetter(key){
     (p.kind === "dcm" ? (H(c.disasterName) ? '<tr><td class="cib-label">Disaster</td><td class="cib-val">' + E(c.disasterName) + '</td></tr>' : '') + (H(c.disasterDate) ? '<tr><td class="cib-label">Incident Date</td><td class="cib-val">' + mdy(c.disasterDate) + '</td></tr>' : '') : '<tr><td class="cib-label">Program</td><td class="cib-val">' + E(info.program) + '</td></tr>') +
     (H(info.intake) ? '<tr><td class="cib-label">Application Date</td><td class="cib-val">' + mdy(info.intake) + '</td></tr>' : '') +
     '<tr><td class="cib-label">Applicant</td><td class="cib-val">' + E(H(info.name) ? nameTitleCase(info.name) : "—") + '</td></tr></table></div></div>';
-  html += '<div class="letter-salutation">Dear ' + E(rc.salute) + ',</div><div class="letter-body">' + renderLetter(body) + '</div>';
+  html += '<div class="letter-salutation">Dear ' + E(rc.salute) + ',</div><div class="letter-body">' + renderLetter(body).replace(/<strong>(DETERMINATION STATUS:[\s\S]*?)<\/strong>/, function(a, t){ return '<span class="erd-status ' + statusClass("", t) + '">' + t + '</span>'; }) + '</div>';
   // closing: signed for the Review & Determination body by its authorized decision-maker (never the case manager);
   // the case manager appears only as the contact for questions and documents
   var rb = reviewBody(s.pid, info);
@@ -34852,12 +34918,12 @@ function scrubNames(html, info){
 function printCommittee(key){
   var s = load(key), info = dvInfo(key); if(!s || !info) return;
   var body = scrubNames(letterSections(s, info, true), info);
-  apxGo(apxOrgLetterhead() + '<div class="fema-fouo">COMMITTEE REVIEW PACKET &mdash; CONFIDENTIAL &mdash; NO NAMES (names found in entered text are withheld; check before distributing)</div><div class="fema-title-block"><h1>CASE REVIEW FOR COMMITTEE</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; Household of ' + words(people(info).length) + ' (' + people(info).length + ')</div></div>' + body, "portrait");
+  erdGoColor(apxOrgLetterhead() + '<div class="fema-fouo">COMMITTEE REVIEW PACKET &mdash; CONFIDENTIAL &mdash; NO NAMES (names found in entered text are withheld; check before distributing)</div><div class="fema-title-block"><h1>CASE REVIEW FOR COMMITTEE</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; Household of ' + words(people(info).length) + ' (' + people(info).length + ')</div></div>' + body, "portrait");
 }
 function printRecord(key){
   var s = load(key), info = dvInfo(key); if(!s || !info) return;
   var df = deficiencies(s, info), q = qaChecks(s, info);
-  apxGo(apxOrgLetterhead() + '<div class="fema-fouo">INTERNAL REVIEW RECORD &mdash; INCLUDES NAMES &mdash; NOT FOR COMMITTEE DISTRIBUTION</div><div class="fema-title-block"><h1>ELIGIBILITY REVIEW &amp; DETERMINATION RECORD</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; ' + E(info.name) + '</div></div>' +
+  erdGoColor(apxOrgLetterhead() + '<div class="fema-fouo">INTERNAL REVIEW RECORD &mdash; INCLUDES NAMES &mdash; NOT FOR COMMITTEE DISTRIBUTION</div><div class="fema-title-block"><h1>ELIGIBILITY REVIEW &amp; DETERMINATION RECORD</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; ' + E(info.name) + '</div></div>' +
     letterSections(s, info, false) + sec(16, "Deficiency Audit", tblP(["What", "Concerns", "Requirement", "Prevents final?"], df.map(function(x){ return [x.what, x.who, x.req, x.blocks ? "Yes" : "No"]; }))) +
     sec(17, "Quality Assurance", tblP(["Check", "Result"], q.map(function(x){ return [x.label, x.ok ? "Met" : "Not met -- " + x.why]; }))) +
     sec(18, "Audit Trail", tblP(["When", "By", "Action", "Detail"], s.audit.slice().reverse().map(function(a){ return [when(a.at), a.by, a.action, a.detail]; }))), "portrait");
