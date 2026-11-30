@@ -34193,8 +34193,8 @@ function autoValues(s, info, o){
   });
   var goal = o.goals.filter(function(g){ return /document|verif|paper|proof/i.test(g.title + " " + g.consequence) && H(g.due); })[0];
   if(goal){ if(H(goal.agreed)) v["det.cureDate"] = goal.agreed; v["det.cureDeadline"] = goal.due; }
-  var df = deficiencies(s, info).filter(function(x){ return x.blocks && !/^(auth|notice|reauth)$/.test(x.k); });
-  v["det.corrective"] = df.length ? df.map(function(x){ return "- " + x.what + (H(x.who) ? " (" + x.who + ")" : "") + ": " + x.need + " -- " + ((s.defic.notes[x.k] || {}).resp || x.resp); }).join("\n") : "";
+  var ca = correctiveItems(s, info);
+  v["det.corrective"] = correctiveText(ca, s.det.cureDeadline);
   try{ var ad = apcLoad(), qa = ad.people.filter(function(p){ return /quality/i.test(p.role || "") && p.status === APC_ST.active; })[0]; if(qa) v["qa.reviewer"] = qa.name; }catch(e){}
   var pa = presentAuto(s, info, o); Object.keys(pa).forEach(function(k){ v[k] = pa[k]; });
   return v;
@@ -34684,6 +34684,36 @@ function entries(items){
       it.rows.filter(function(r){ return H(r[1]); }).map(function(r){ return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;margin:0 0 2px 16px;line-height:1.45;"><span style="font-weight:700;color:#333;">' + E(r[0]) + ':</span> ' + E(r[1]) + '</div>'; }).join("") + '</div>';
   }).join("");
 }
+/* ---------------------------------- REQUIRED CORRECTIVE ACTIONS ----------------------------------
+ * Only real corrective actions for this case: documents the client must provide, verification staff must
+ * complete, and information to be clarified -- each with who is responsible, and the deadline. Internal
+ * review tasks (criteria to evaluate, committee entries, program setup) are not corrective actions; they
+ * stay in the Deficiency Audit. */
+function correctiveItems(s, info){
+  var ppl = people(info), who = function(k, anon){ var q = ppl.filter(function(x){ return x.k === k; })[0]; return q ? (anon ? (q.primary ? "Applicant" : q.rel) : nameTitleCase(q.name) + " (" + (q.primary ? "Applicant" : q.rel) + ")") : ""; };
+  var docs = s.docs.filter(function(x){ return !x.gone && x.status !== "Not applicable"; });
+  var provide = docs.filter(function(x){ return ["Verified","Received","Pending review","Partially verified"].indexOf(x.status) < 0; }).map(function(x){
+    return {title:"Submit: " + x.name, member:x.member, rows:[["Current status", x.status || "Not received"], ["Reason", H(x.defic) ? x.defic : (x.status === "Expired" ? "The document on file is expired or out of date." : x.status === "Incomplete" ? "The document on file is incomplete." : x.status === "Invalid" ? "The document on file could not be accepted." : x.status === "Conflicting" ? "The document does not match other information on file." : "Required by the program and not yet received.")], ["Responsible", "Client"]]}; });
+  var verify = docs.filter(function(x){ return ["Received","Pending review","Partially verified"].indexOf(x.status) >= 0; }).map(function(x){
+    return {title:"Verify: " + x.name, member:x.member, rows:[["Current status", x.status + (H(x.dateRec) ? " (received " + mdy(x.dateRec) + ")" : "")], ["Action", H(x.action) ? x.action : "Complete verification and record the verification source and date."], ["Responsible", "Case manager / Documentation and Verification Specialist"]]}; });
+  var clarify = s.disc.filter(function(x){ return !x.draft && x.resolved !== "Yes" && H(x.conflict); }).map(function(x){
+    return {title:"Clarify: " + x.conflict, member:"", rows:[["Verification required", x.verify], ["Responsible", "Client and case manager"]]}; });
+  return {provide:provide, verify:verify, clarify:clarify, who:who};
+}
+function correctiveText(ca, deadline){
+  var n = 0, out = [];
+  var add = function(list){ list.forEach(function(it){ n++; var w = ca.who(it.member, false); out.push(n + ". " + it.title + (H(w) ? " -- " + w : "") + ". " + it.rows.filter(function(r){ return H(r[1]); }).map(function(r){ return r[0] + ": " + r[1]; }).join(". ") + (it.rows.some(function(r){ return r[1] === "Client"; }) && H(deadline) ? ". Deadline: " + mdy(deadline) : "") + "."); }); };
+  add(ca.provide); add(ca.verify); add(ca.clarify);
+  return out.join("\n").replace(/\.\./g, ".");
+}
+function correctiveHtml(ca, deadline, anon){
+  var grp = [["A. Documents to Be Provided by the Client", ca.provide], ["B. Verification to Be Completed", ca.verify], ["C. Information to Be Clarified", ca.clarify]];
+  if(!ca.provide.length && !ca.verify.length && !ca.clarify.length) return '<div>No corrective action is required at this time.</div>';
+  var sub = function(t){ return '<div class="fema-subhead" style="margin:10px 0 6px;">' + E(t) + '</div>'; };
+  return grp.filter(function(g){ return g[1].length; }).map(function(g){
+    return sub(g[0]) + entries(g[1].map(function(it){ var w = ca.who(it.member, anon); return {title:it.title + (H(w) ? " — " + w : ""), rows:it.rows.concat(g[1] === ca.provide && H(deadline) ? [["Deadline", mdy(deadline)]] : [])}; }));
+  }).join("");
+}
 function para(t){ return H(t) ? '<div style="white-space:pre-wrap;">' + E(t) + '</div>' : '<div><i>Not recorded.</i></div>'; }
 function sec(n, t, b){ return apxFemaSec(n, t, b); }
 function letterSections(s, info, anon){
@@ -34703,7 +34733,8 @@ function letterSections(s, info, anon){
   out.push(sec(10, "Conclusion", para(d.conclusion)));
   out.push(sec(11, "Official Determination", tblP(["Item", "Detail"], [["Classification", d.authorized ? d.authorized.cls : (d.proposed ? d.proposed.cls + " (PROPOSED -- not an official determination)" : "No determination recorded")], ["Decision-maker", d.authorized ? d.authorized.decider.name + ", " + d.authorized.decider.role : "Not yet authorized"], ["Decision date", d.authorized ? mdy(d.authorized.at.slice(0, 10)) : ""], ["Authorization status", d.authorized ? (d.amended ? "Re-authorization required" : "Authorized -- reference " + d.authorized.ref) : "Not authorized"]])));
   out.push(sec(12, "Reasons for the Determination", para(d.reasons)));
-  out.push(sec(13, "Required Corrective Actions", para(d.corrective) + (df.filter(function(x){ return x.blocks; }).length ? tblP(["Outstanding item", "Concerns", "What must be obtained or resolved", "Responsible"], df.filter(function(x){ return x.blocks; }).map(function(x){ var n = s.defic.notes[x.k] || {}; return [x.what, anon ? "" : x.who, x.need, n.resp || x.resp]; })) : '')));
+  var ca = correctiveItems(s, info), own = H(d.corrective) && !(s.auto && d.corrective === s.auto["det.corrective"]);
+  out.push(sec(13, "Required Corrective Actions", (own ? para(d.corrective) : '') + correctiveHtml(ca, d.cureDeadline, anon)));
   out.push(sec(14, "Reconsideration and Appeal Rights", para(H(d.appeal) ? d.appeal : pc.appeal) + (H(pc.appealContact) ? '<div style="margin-top:4px;"><b>Contact:</b> ' + E(pc.appealContact) + '</div>' : '')));
   var offs = [["Recording staff member", d.proposed ? d.proposed.by : ""], ["Quality assurance reviewer", s.qa.reviewer], ["Authorized decision-maker", d.authorized ? d.authorized.decider.name + ", " + d.authorized.decider.role : ""]];
   out.push(sec(15, "Certification and Approval", '<table style="width:100%;border-collapse:collapse;font-size:10.5pt;">' + offs.map(function(o){ return '<tr><td style="padding:14px 6px 2px;width:34%;"><b>' + E(o[0]) + '</b><br>' + E(o[1] || "Not recorded") + '</td><td style="padding:14px 6px 2px;border-bottom:1px solid #000;">Signature:</td><td style="padding:14px 6px 2px;border-bottom:1px solid #000;width:22%;">Date:</td></tr>'; }).join("") + '</table>'));
