@@ -34456,6 +34456,15 @@ var ERD_COLOR_CSS = '<style>' +
   '.erd-col.erd-pro .pro-story{border-left:4pt solid ' + ERD_C.gold + ' !important;background:' + ERD_C.tint + ';padding:10px 14px !important;}' +
   '.erd-col.erd-pro .pro-sign{border-top:2pt solid ' + ERD_C.navy + ' !important;}' +
   '.erd-col.erd-pro .pro-foot{color:' + ERD_C.navy + ' !important;}' +
+  '.erd-col .fema-section-num{background:none !important;color:' + ERD_C.navy + ' !important;padding:0 6px 0 0 !important;font-size:12pt !important;}' +
+  '.erd-col .fema-fouo{border:none !important;background:none !important;}' +
+  '.erd-col .letter-caseinfo-box{border:none !important;}.erd-col .letter-caseinfo-box td{border:none !important;padding:2px 6px !important;}.erd-col .letter-caseinfo-box .cib-head{background:none !important;color:' + ERD_C.navy + ' !important;-webkit-text-fill-color:' + ERD_C.navy + ' !important;border-bottom:1.5pt solid ' + ERD_C.navy + ' !important;padding:0 0 3px !important;}' +
+  '.erd-col .letter-cm-card{border:none !important;background:none !important;padding:0 !important;}' +
+  '.erd-col .erd-status,.erd-col .erd-status.st-ok,.erd-col .erd-status.st-bad,.erd-col .erd-status.st-wait,.erd-col .erd-status.st-info{background:none !important;border:none !important;padding:0 !important;font-size:11.5pt;}' +
+  '.erd-col.erd-pro .pro-meta{background:none !important;border:none !important;}.erd-col.erd-pro .pro-meta div{border:none !important;padding:3px 12px 3px 0 !important;}' +
+  '.erd-col.erd-pro .pro-glance div,.erd-col.erd-pro .pro-glance div.g-ok,.erd-col.erd-pro .pro-glance div.g-bad,.erd-col.erd-pro .pro-glance div.g-wait,.erd-col.erd-pro .pro-glance div.g-gold{border:none !important;background:none !important;}' +
+  '.erd-col.erd-pro .pro-sec h2{background:none !important;color:' + ERD_C.navy + ' !important;border-bottom:2pt solid ' + ERD_C.navy + ' !important;padding:0 0 4px !important;border-radius:0;}' +
+  '.erd-col.erd-pro .pro-story{background:none !important;padding:2px 0 2px 14px !important;}' +
   '</style>';
 /** Colors status labels in a printed document: only a status standing on its own -- at the start of a text,
  *  after a dash, after a "Label:", or in parentheses -- never ordinary words inside a sentence or a requirement. */
@@ -34675,7 +34684,13 @@ function recipient(key, info){
   var last = n.split(/\s+/).filter(Boolean).pop() || "";
   return {lines:lines.filter(H), salute:t && last ? t + " " + last : (n || "Client")};
 }
-function tblP(head, rows){ return '<table class="fema-table" style="width:100%;border-collapse:collapse;font-size:10.5pt;"><thead><tr>' + head.map(function(h){ return '<th style="border:1px solid #888;padding:3px 5px;text-align:left;background:#EEE;">' + E(h) + '</th>'; }).join("") + '</tr></thead><tbody>' + (rows.length ? rows.map(function(r){ return '<tr>' + r.map(function(c){ return '<td style="border:1px solid #888;padding:3px 5px;vertical-align:top;">' + E(c) + '</td>'; }).join("") + '</tr>'; }).join("") : '<tr><td colspan="' + head.length + '" style="border:1px solid #888;padding:3px 5px;">None.</td></tr>') + '</tbody></table>'; }
+/** Tabular information printed WITHOUT boxes: a two-column table becomes "Label: value" lines; a wider table
+ *  becomes numbered entries (first column as the heading, the other columns as labeled details). */
+function tblP(head, rows){
+  if(!rows.length) return '<div><i>None.</i></div>';
+  if(head.length === 2) return rows.map(function(r){ return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;margin:0 0 3px;"><span style="font-weight:700;color:#333;">' + E(r[0]) + ':</span> ' + E(r[1] == null || r[1] === "" ? "\u2014" : r[1]) + '</div>'; }).join("");
+  return entries(rows.map(function(r){ return {title:r[0], rows:head.slice(1).map(function(h, j){ return [h, r[j + 1]]; })}; }));
+}
 /** Numbered entries without border boxes: a bold heading line per item, labeled details beneath. */
 function entries(items){
   if(!items.length) return '<div><i>None.</i></div>';
@@ -34737,7 +34752,7 @@ function letterSections(s, info, anon){
   out.push(sec(13, "Required Corrective Actions", (own ? para(d.corrective) : '') + correctiveHtml(ca, d.cureDeadline, anon)));
   out.push(sec(14, "Reconsideration and Appeal Rights", para(H(d.appeal) ? d.appeal : pc.appeal) + (H(pc.appealContact) ? '<div style="margin-top:4px;"><b>Contact:</b> ' + E(pc.appealContact) + '</div>' : '')));
   var offs = [["Recording staff member", d.proposed ? d.proposed.by : ""], ["Quality assurance reviewer", s.qa.reviewer], ["Authorized decision-maker", d.authorized ? d.authorized.decider.name + ", " + d.authorized.decider.role : ""]];
-  out.push(sec(15, "Certification and Approval", '<table style="width:100%;border-collapse:collapse;font-size:10.5pt;">' + offs.map(function(o){ return '<tr><td style="padding:14px 6px 2px;width:34%;"><b>' + E(o[0]) + '</b><br>' + E(o[1] || "Not recorded") + '</td><td style="padding:14px 6px 2px;border-bottom:1px solid #000;">Signature:</td><td style="padding:14px 6px 2px;border-bottom:1px solid #000;width:22%;">Date:</td></tr>'; }).join("") + '</table>'));
+  out.push(sec(15, "Certification and Approval", offs.map(function(o){ return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;margin:14px 0 4px;"><b>' + E(o[0]) + ':</b> ' + E(o[1] || "Not recorded") + '<br>Signature: ______________________________ &nbsp;&nbsp; Date: ______________</div>'; }).join("")));
   return out.join("");
 }
 /* ---------------------------------- CLIENT LETTER ----------------------------------
