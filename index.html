@@ -34290,8 +34290,8 @@ function presentationBody(s, info, o){
   S("Verified Information and Documentation"); L.push(UL(ver.map(function(x){ return x.name + " -- verified" + (H(x.verDate) ? " " + mdy(x.verDate) : ""); }).concat(rec.map(function(x){ return x.name + " -- received, review in progress"; }))));
   S("Outstanding Items"); L.push(need.length ? UL(need.map(function(x){ return x.name + " -- " + (x.status || "not received").toLowerCase(); })) + (H(s.det.cureDeadline) ? "\n\nDeadline given to the household: " + mdy(s.det.cureDeadline) + "." : "") : "None. All required documents are on file.");
   S("Other Resources and Duplication of Benefits"); L.push(o.other.length ? UL(o.other) : "No other assistance has been recorded.");
-  S("Program Requirements"); L.push(crit.length ? UL(["Met: " + cs("Meets requirement").length, "Not met: " + cs("Does not meet requirement").length, "Pending verification: " + cs("Pending verification").length, "Not yet determined: " + (cs("Unable to determine").length + cs("").length), "Not applicable: " + cs("Not applicable").length]) : "Program eligibility rule not available in the case file.");
-  S("Case Manager's Recommendation"); L.push(UL([H(s.present.advocacy) ? "I recommend: " + s.present.advocacy + "." : "", H(s.present.points) ? line(s.present.points) : ""]) );
+  S("Program Requirements"); L.push(crit.length ? "Of the " + words(crit.length) + " (" + crit.length + ") program requirements: " + [[cs("Meets requirement").length, "met"], [cs("Does not meet requirement").length, "not met"], [cs("Pending verification").length, "awaiting verification"], [cs("Unable to determine").length + cs("").length, "not yet determined"], [cs("Not applicable").length, "not applicable"]].filter(function(x){ return x[0] > 0; }).map(function(x){ return words(x[0]) + " (" + x[0] + ") " + x[1]; }).join("; ") + "." + (cs("Meets requirement").length ? "\n\nRequirements met:\n\n" + UL(cs("Meets requirement").map(function(r){ return String(r.name).replace(/\.$/, ""); })) : "") : "Program eligibility rule not available in the case file.");
+  S("Case Manager's Recommendation"); L.push((H(s.present.advocacy) ? "I recommend: **" + s.present.advocacy + "**." : "Recommendation not yet recorded.") + (H(s.present.points) ? "\n\nKey points for the Committee:\n\n" + UL(String(s.present.points).split(/\n+/)) : ""));
   return L.join("\n\n").replace(/ -- /g, " — ");
 }
 function presentAuto(s, info, o){
@@ -34320,13 +34320,67 @@ function aiPresentation(key){
     U.msg = "&#127908; The Case Manager Presentation for the Committee is ready below. Review it before presenting."; aiBusy(false);
   }).catch(function(e){ aiBusy(false); alert(e.message || e); });
 }
+/* ---------------------------------- PROFESSIONAL PRINT LAYOUT (Case Manager Presentation) ----------------------------------
+ * Refined document design: letterhead, document title with a case details panel, an "At a Glance" summary,
+ * Their Story set apart as narrative, clean numbered section headings in plain gray, a confidentiality footer. */
+var ERD_PRO_CSS = '<style>' +
+  '.erd-pro{font-family:Arial,Helvetica,sans-serif;color:#1A1A1A;font-size:10.5pt;line-height:1.5;}' +
+  '.erd-pro .pro-kicker{font-size:8pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#6B6B6B;margin:4px 0 4px;}' +
+  '.erd-pro .pro-title{font-family:Georgia,"Times New Roman",serif;font-size:21pt;font-weight:700;color:#111;margin:0 0 10px;letter-spacing:.005em;line-height:1.2;}' +
+  '.erd-pro .pro-conf{font-size:8pt;letter-spacing:.08em;text-transform:uppercase;color:#555;border-top:.75pt solid #BDBDBD;border-bottom:.75pt solid #BDBDBD;padding:4px 0;margin:0 0 14px;text-align:center;}' +
+  '.erd-pro .pro-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:#F4F4F4;border-radius:3px;margin:0 0 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+  '.erd-pro .pro-meta div{padding:8px 12px;border-right:.75pt solid #E0E0E0;}.erd-pro .pro-meta div:nth-child(3n){border-right:none;}.erd-pro .pro-meta div:nth-child(n+4){border-top:.75pt solid #E0E0E0;}' +
+  '.erd-pro .pro-meta .k{display:block;font-size:7pt;letter-spacing:.12em;text-transform:uppercase;color:#6B6B6B;margin-bottom:2px;}.erd-pro .pro-meta .v{font-size:10pt;font-weight:700;color:#111;}' +
+  '.erd-pro .pro-glance{display:grid;grid-template-columns:repeat(5,1fr);border:.75pt solid #CFCFCF;border-radius:3px;margin:0 0 20px;break-inside:avoid;}' +
+  '.erd-pro .pro-glance div{padding:9px 10px;border-right:.75pt solid #E3E3E3;text-align:center;}.erd-pro .pro-glance div:last-child{border-right:none;}' +
+  '.erd-pro .pro-glance .n{display:block;font-family:Georgia,"Times New Roman",serif;font-size:15pt;font-weight:700;color:#111;line-height:1.15;}.erd-pro .pro-glance .l{display:block;font-size:7pt;letter-spacing:.1em;text-transform:uppercase;color:#6B6B6B;margin-top:3px;}' +
+  '.erd-pro .pro-glance .n.sm{font-family:Arial,Helvetica,sans-serif;font-size:9pt;line-height:1.3;}' +
+  '.erd-pro .pro-sec{margin:0 0 16px;}' +
+  '.erd-pro .pro-sec h2{display:flex;align-items:baseline;gap:10px;font-family:Arial,Helvetica,sans-serif !important;font-size:10.5pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#111;margin:0 0 8px;padding:0 0 5px;border-bottom:.75pt solid #BDBDBD;break-after:avoid;page-break-after:avoid;}' +
+  '.erd-pro .pro-sec h2 .num{font-family:Georgia,"Times New Roman",serif;font-size:12pt;font-weight:700;color:#8A8A8A;letter-spacing:0;min-width:22px;}' +
+  '.erd-pro .pro-sec h3{font-family:Arial,Helvetica,sans-serif !important;font-size:9pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#333;margin:10px 0 4px;break-after:avoid;}' +
+  '.erd-pro .pro-sec p,.erd-pro .pro-sec .asst-p{margin:0 0 7px;text-align:left;}' +
+  '.erd-pro .pro-sec ul,.erd-pro .pro-sec ol{margin:0 0 8px;padding-left:18px;}.erd-pro .pro-sec li{margin:0 0 3px;}' +
+  '.erd-pro .pro-story{font-family:Georgia,"Times New Roman",serif;font-size:11pt;line-height:1.6;color:#222;border-left:2.5pt solid #BDBDBD;padding:2px 0 2px 14px;margin:0 0 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+  '.erd-pro .pro-sign{margin-top:22px;padding-top:10px;border-top:.75pt solid #BDBDBD;font-size:9.5pt;color:#333;break-inside:avoid;}' +
+  '.erd-pro .pro-foot{margin-top:18px;font-size:7.5pt;letter-spacing:.06em;color:#777;display:flex;justify-content:space-between;text-transform:uppercase;}' +
+  '.erd-pro .asst-h{border-bottom:none !important;}' +
+  '</style>';
+/** "## N. Title" -> numbered section; "### N.N Title" -> subsection; section titled "Their Story" is set as narrative. */
+function renderPro(md){
+  var parts = String(md || "").split(/\n(?=#{2,3} )/), out = "", open = false;
+  if(!/^#{2,3} /.test(parts[0] || "")) out += mdToHtml(parts.shift());
+  parts.forEach(function(chunk){
+    var nl = chunk.indexOf("\n"), head = nl < 0 ? chunk : chunk.slice(0, nl), rest = nl < 0 ? "" : chunk.slice(nl + 1).trim();
+    if(/^## /.test(head)){
+      if(open) out += '</section>';
+      var t = head.slice(3).trim(), m = t.match(/^(\d+)\.\s*(.*)$/), title = m ? m[2] : t, num = m ? (m[1].length < 2 ? "0" + m[1] : m[1]) : "";
+      out += '<section class="pro-sec"><h2>' + (num ? '<span class="num">' + num + '</span>' : '') + '<span>' + E(title) + '</span></h2>';
+      open = true;
+      if(/their story/i.test(title) && H(rest)){ out += '<div class="pro-story">' + E(rest).replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>") + '</div>'; return; }
+    } else out += '<h3>' + E(head.slice(4).trim()) + '</h3>';
+    if(H(rest)) out += mdToHtml(rest);
+  });
+  if(open) out += '</section>';
+  return out;
+}
 function printPresentation(key){
   var s = load(key), info = dvInfo(key); if(!s || !info) return;
-  var o = subject(key, info), body = H(s.present.text) ? s.present.text : presentationBody(s, info, o), ppl = people(info);
-  var html = '<style>.erd-cl .fema-section-num{background:#E6E6E6 !important;color:#000 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.erd-cl .asst-h{border-bottom:none !important;}</style><div class="erd-cl">' + apxOrgLetterhead() +
-    '<div class="fema-fouo">CONFIDENTIAL &mdash; FOR COMMITTEE REVIEW ONLY &mdash; NO NAMES</div><div class="fema-title-block"><h1>CASE MANAGER PRESENTATION FOR THE COMMITTEE</h1><div class="sub-line">' + E(info.program) + ' &middot; ' + E(info.idLabel) + ' ' + E(info.id) + ' &middot; Household of ' + words(ppl.length) + ' (' + ppl.length + ')' + (H(s.present.date) ? ' &middot; Presented ' + mdy(s.present.date) : '') + '</div></div>' +
-    scrubNames('<div class="letter-body">' + renderLetter(body) + '</div>', info) +
-    '<div style="margin-top:22px;font-family:Arial,Helvetica,sans-serif;font-size:10pt;">Presented by the Case Manager' + (H(s.present.date) ? ' on ' + mdy(s.present.date) : '') + '. The Case Manager presents and advocates for the household; the determination is made by the Committee.</div></div>';
+  var o = subject(key, info), body = H(s.present.text) ? s.present.text : presentationBody(s, info, o), ppl = people(info), pc = pcfg(cfg(), s.pid);
+  var docs = s.docs.filter(function(x){ return !x.gone && x.status !== "Not applicable"; }), ver = docs.filter(function(x){ return x.status === "Verified"; }).length;
+  var crit = pc.criteria.filter(function(r){ return !r.draft && !r.gone; }), met = crit.filter(function(r){ return (s.crit[r.id] || {}).status === "Meets requirement"; }).length;
+  var amt = H(o.amount) ? money2(o.amount) : (H(o.cm.amountReq) ? money2(o.cm.amountReq) : "Not stated");
+  var meta = [["Program", info.program], [info.idLabel, info.id], ["Household", words(ppl.length).replace(/^./, function(c){ return c.toUpperCase(); }) + " (" + ppl.length + ")"],
+    ["Presented", H(s.present.date) ? mdy(s.present.date) : "Not yet presented"], ["Prepared by", "Case Manager" + (H(o.cmName) ? " — " + o.cmName : "")], ["Application date", H(info.intake) ? mdy(info.intake) : "—"]];
+  var glance = [[amt, "Assistance requested", amt.length > 12], [String(ppl.length), "Household members"], [ver + " / " + docs.length, "Documents verified"], [crit.length ? met + " / " + crit.length : "—", "Requirements met"], [s.present.advocacy || "Not stated", "Case manager recommends", true]];
+  var html = ERD_PRO_CSS + '<div class="erd-pro">' + apxOrgLetterhead() +
+    '<div class="pro-kicker">Committee Review &middot; Case Presentation</div><h1 class="pro-title">Case Manager Presentation for the Committee</h1>' +
+    '<div class="pro-conf">Confidential &mdash; for committee review only &mdash; no names are shown</div>' +
+    '<div class="pro-meta">' + meta.map(function(x){ return '<div><span class="k">' + E(x[0]) + '</span><span class="v">' + E(x[1]) + '</span></div>'; }).join("") + '</div>' +
+    '<div class="pro-glance">' + glance.map(function(x){ return '<div><span class="n' + (x[2] ? ' sm' : '') + '">' + E(x[0]) + '</span><span class="l">' + E(x[1]) + '</span></div>'; }).join("") + '</div>' +
+    scrubNames(renderPro(body), info) +
+    '<div class="pro-sign">Presented by the Case Manager' + (H(s.present.date) ? ' on ' + mdy(s.present.date) : '') + '. The Case Manager presents and advocates for the household; the determination is made by the Committee.</div>' +
+    '<div class="pro-foot"><span>' + E(info.idLabel) + ' ' + E(info.id) + ' &nbsp;&middot;&nbsp; Confidential committee document</span><span>Printed ' + longDate() + '</span></div></div>';
   apxGo(html, "portrait");
 }
 function tPresent(s, info){
